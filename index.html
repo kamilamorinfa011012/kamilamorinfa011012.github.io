@@ -118,14 +118,15 @@ function itemCost(it,to,t){return it.costoMon?conv(num(it.costo),it.costoMon,to,
 const orderCost=(o,to=B())=>o.items.reduce((s,i)=>s+num(i.cantidad)*itemCost(i,to,o.tasa||T()),0);
 const orderTotalIn=(o,to=B())=>conv(orderTotal(o),o.moneda,to,o.tasa||T());
 const mB=a=>`${fmt(a)} ${B()}`;
-function unitCost(ins,depth=0){if(!ins)return null;
+function unitCost(ins,depth=0){if(!ins)return null;if(ins.sinCosto)return 0;
   if(ins.prep){const r=num(ins.rinde);if(r<=0||!(ins.receta||[]).length||depth>2)return null;return costoReceta(ins.receta,depth+1).cost/r}
   const m=[];if(num(ins.cantidad)>0&&num(ins.precio)>0)m.push(toBase(num(ins.precio),ins.moneda,num(ins.tasa)||T())/num(ins.cantidad));
   if(DB.config.costeo!=='ultimo')live('compras').forEach(c=>{if(c.insumoId===ins.id&&num(c.cantidad)>0&&num(c.costo)>0)m.push(toBase(num(c.costo),c.moneda,num(c.tasa)||T())/num(c.cantidad))});
   return m.length?Math.max(...m):null}
 function costoReceta(receta,depth=0){let cost=0;const faltan=[];(receta||[]).forEach(r=>{const ins=byId('insumos',r.insumoId);const u=unitCost(ins,depth);if(u===null)faltan.push(ins?ins.nombre:'?');else cost+=u*num(r.cantidad)});return {cost,faltan}}
 const rinde=p=>num(p&&p.rinde)>0?num(p.rinde):1;
-const costoProducto=p=>{const c=costoReceta(p.receta);return {cost:c.cost/rinde(p),faltan:c.faltan}};
+const IND=()=>DB.config.indirectos==null?12:num(DB.config.indirectos);
+const costoProducto=p=>{const c=costoReceta(p.receta),d=c.cost/rinde(p);return {cost:d*(1+IND()/100),direct:d,faltan:c.faltan}};
 const priceIn=(p,m,t=T())=>p.moneda===m?num(p.precio):r2(conv(num(p.precio),p.moneda,m,t));
 const tasaD=()=>num(val('f_tasa'))||(D&&D.tasa)||T();
 const fmtU=u=>fmt(u,u<0.1?4:3);
@@ -277,7 +278,7 @@ V.inventario=()=>{
   <div class="row" style="margin-bottom:10px"><button class="btn sec" style="flex:1" data-a="newCompra">Compra o gasto</button><button class="btn sec" style="flex:1" data-a="newAjuste">Corregir existencia</button></div>`;
   if(PR.length)h+=`<h3>🥣 Preparaciones base</h3><div class="card"><table>${PR.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr><td data-a="editPrep" data-id="${i.id}">${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}<div class="muted">${u===null?'falta receta o rendimiento':fmtU(u)+' '+B()+'/'+i.unidad}</div></td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r"><button class="btn sm" data-a="tanda" data-id="${i.id}">Hice tanda</button></td></tr>`}).join('')}</table><p class="muted">Toca el nombre para editar la receta. "Hice tanda" descuenta sus insumos y suma la preparación al inventario.</p></div><h3>Insumos</h3>`;
   if(!L.length)return h+'<div class="card muted">Agrega tus insumos (harina, azúcar, huevos, leche condensada…) con su último precio de compra.</div>';
-  h+=`<div class="card"><table><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Costo</th></tr>${L.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr data-a="editInsumo" data-id="${i.id}"><td>${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}</td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r muted">${u===null?'sin precio':fmtU(u)+' '+B()+'/'+i.unidad}</td></tr>`}).join('')}</table><p class="muted">Toca un insumo para editarlo. La existencia sube con las compras y baja sola cuando un pedido pasa a "Listo". Si aparece en negativo, usa "Corregir existencia".</p></div>`;
+  h+=`<div class="card"><table><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Costo</th></tr>${L.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr data-a="editInsumo" data-id="${i.id}"><td>${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}</td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r muted">${i.sinCosto?'sin costo':u===null?'sin precio':fmtU(u)+' '+B()+'/'+i.unidad}</td></tr>`}).join('')}</table><p class="muted">Toca un insumo para editarlo. La existencia sube con las compras y baja sola cuando un pedido pasa a "Listo". Si aparece en negativo, usa "Corregir existencia".</p></div>`;
   const C=live('compras').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||b.updatedAt-a.updatedAt);
   if(C.length)h+=`<div class="row between"><h3>Últimas compras y gastos</h3><button class="btn sm sec" data-a="verCompras">Ver todo</button></div><div class="card"><table>${C.slice(0,6).map(filaCompra).join('')}</table></div>`;
   return h;
@@ -289,9 +290,10 @@ function openInsumo(id){
   <h3>Precio de compra</h3><p class="muted">Para calcular costos, la app usa el precio más alto entre este y tus compras registradas de este insumo.</p><div class="grid2"><div><label>Pagué</label><input id="i_pre" inputmode="decimal"></div><div><label>Moneda</label><select id="i_mon"><option>CUP</option><option>USD</option></select></div></div>
   <label>Por esta cantidad (en la unidad elegida)</label><input id="i_can" inputmode="decimal" placeholder="Ej: 1000 si es 1 kg en gramos">
   <label>Avisarme cuando queden menos de</label><input id="i_min" inputmode="decimal" placeholder="Opcional">
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="i_sc" style="width:auto"> No tiene costo (agua, cartón regalado…)</label>
   ${id?`<button class="btn bad block" style="margin-top:14px" data-a="delInsumo" data-id="${id}">Eliminar insumo</button>`:''}
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="saveInsumo">Guardar</button></div>`);
-  setv('i_nom',i.nombre);setv('i_uni',i.unidad);setv('i_pre',i.precio);setv('i_mon',i.moneda);setv('i_can',i.cantidad);setv('i_min',i.minimo);
+  setv('i_nom',i.nombre);setv('i_uni',i.unidad);setv('i_pre',i.precio);setv('i_mon',i.moneda);setv('i_can',i.cantidad);setv('i_min',i.minimo);document.getElementById('i_sc').checked=!!i.sinCosto;
 }
 function openCompra(){
   sheet(`<h2>Registrar compra o gasto</h2><label>Qué compraste</label><select id="k_ins">${insOptions('',true)}<option value="__otro">➕ Otro gasto (cajas, gas, transporte, moldes…)</option></select>
@@ -327,7 +329,7 @@ function openPrep(id){
   setv('r_nom',D.nombre);setv('r_uni',D.unidad);setv('r_rin',D.rinde);setv('r_min',D.minimo);renderPrepRec();
 }
 function renderPrepRec(){
-  $('#rec2').innerHTML=D.receta.length?D.receta.map((r,i)=>{const it=byId('insumos',r.insumoId);return `<div class="line" style="grid-template-columns:1fr 78px 22px 28px"><select data-pi="${i}" data-f="insumoId"><option value="">Elegir…</option>${insOptions(r.insumoId,true)}</select><input inputmode="decimal" value="${r.cantidad}" data-pi="${i}" data-f="cantidad"><span class="muted">${it?it.unidad:''}</span><button class="x" data-a="delPrepRec" data-id="${i}">×</button></div>`}).join(''):'<p class="muted">Sin receta todavía.</p>';
+  $('#rec2').innerHTML=D.receta.length?D.receta.map((r,i)=>{const it=byId('insumos',r.insumoId);return `<div class="line" style="grid-template-columns:1fr 78px 22px 28px"><select data-pi="${i}" data-f="insumoId"><option value="">Elegir…</option>${insOptions(r.insumoId,false,D.id)}</select><input inputmode="decimal" value="${r.cantidad}" data-pi="${i}" data-f="cantidad"><span class="muted">${it?it.unidad:''}</span><button class="x" data-a="delPrepRec" data-id="${i}">×</button></div>`}).join(''):'<p class="muted">Sin receta todavía.</p>';
   renderRcost();
 }
 function renderRcost(){if(!$('#rcost'))return;const c=costoReceta(D.receta),r=num(val('r_rin')),u=val('r_uni');
@@ -376,8 +378,8 @@ function renderRec(){
 }
 function renderPcost(){
   if(!$('#pcost'))return;
-  const cr=costoReceta(D.receta),rn=num(val('p_rin'))>0?num(val('p_rin')):1,c={cost:cr.cost/rn,faltan:cr.faltan},pc=toBase(num(val('p_pre')),val('p_mon')),g=pc-c.cost;
-  $('#pcost').innerHTML=`${rn!==1?`<div class="row between muted"><span>Costo de toda la receta</span><span>${fmt(cr.cost)} ${B()}</span></div>`:''}<div class="row between"><span>Costo por unidad</span><b>${fmt(c.cost)} ${B()}</b></div>${c.faltan.length?`<div class="muted" style="color:var(--warn)">Sin precio: ${c.faltan.map(esc).join(', ')}</div>`:''}${pc?`<div class="row between"><span>Ganancia por unidad</span><b>${fmt(g)} ${B()} (${fmt(g/pc*100,0)}%)</b></div>`:''}`;
+  const cr=costoReceta(D.receta),rn=num(val('p_rin'))>0?num(val('p_rin')):1,dir=cr.cost/rn,c={cost:dir*(1+IND()/100),faltan:cr.faltan},pc=toBase(num(val('p_pre')),val('p_mon')),g=pc-c.cost;
+  $('#pcost').innerHTML=`${rn!==1?`<div class="row between muted"><span>Costo de toda la receta</span><span>${fmt(cr.cost)} ${B()}</span></div>`:''}${IND()?`<div class="row between muted"><span>Costo directo por unidad</span><span>${fmt(dir)} ${B()}</span></div><div class="row between muted"><span>Indirectos ${fmt(IND())}%</span><span>${fmt(c.cost-dir)} ${B()}</span></div>`:''}<div class="row between"><span>Costo por unidad</span><b>${fmt(c.cost)} ${B()}</b></div>${c.faltan.length?`<div class="muted" style="color:var(--warn)">Sin precio: ${c.faltan.map(esc).join(', ')}</div>`:''}${pc?`<div class="row between"><span>Ganancia por unidad</span><b>${fmt(g)} ${B()} (${fmt(g/pc*100,0)}%)</b></div>`:''}`;
 }
 
 /* ----- Reportes ----- */
@@ -404,7 +406,7 @@ V.reportes=()=>{
   <div class="card"><b>💰 Dinero que entró y salió</b><div class="row between" style="margin-top:6px"><span>Cobrado</span><b>${fmt(cobr)} CUP</b></div><div class="row between"><span>Gastado en insumos</span><span>${fmt(gIns)} CUP</span></div><div class="row between"><span>Otros gastos</span><span>${fmt(gOtro)} CUP</span></div><div class="row between" style="margin-top:6px"><span>${saldo>=0?'Recuperado y ganado':'Falta por recuperar'}</span><span class="big" style="color:${saldo>=0?'var(--ok)':'var(--bad)'}">${fmt(Math.abs(saldo))} CUP</span></div>${gasto?`<div class="muted r">Recuperado: ${fmt(Math.min(cobr/gasto*100,999),0)}% de lo gastado</div>`:''}
   <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><div class="row between"><span>En USD</span><b style="color:${saldoU>=0?'var(--ok)':'var(--bad)'}">${saldoU>=0?'+':'−'}${fmt(Math.abs(saldoU))} USD</b></div><div class="muted">Cobrado ${fmt(cobrU)} USD − gastado ${fmt(gastoU)} USD, cada movimiento con la tasa de su día.</div></div></div>
   <div class="card"><b>📈 Ganancia de lo vendido</b><div class="row between" style="margin-top:6px"><span>Ventas</span><b>${mB(ventas)}</b></div>
-  <div class="row between"><span>Costo de insumos usados</span><span>${mB(costo)}</span></div>
+  <div class="row between"><span>Costo (insumos + indirectos)</span><span>${mB(costo)}</span></div>
   <div class="row between" style="margin-top:6px"><span>Ganancia</span><span class="big">${mB(gan)}</span></div>
   ${ventas?`<div class="muted r">Margen ${fmt(gan/ventas*100,0)}%</div>`:''}</div>
   <div class="card"><div class="muted">Cobrado por moneda: ${fmt(cobUSD)} USD y ${fmt(cobCUP)} CUP</div>
@@ -421,6 +423,7 @@ V.ajustes=()=>{
   <button class="btn block" style="margin-top:8px" data-a="saveTasa">Guardar tasa</button>
   <p class="muted">Cada pedido guarda la tasa del día en que se registró, así los reportes viejos no cambian cuando cambia la tasa.</p></div>
   <div class="card"><b>Moneda para costos y ganancias</b><select id="s_base" style="margin-top:8px"><option value="USD">USD (recomendado si compran en USD)</option><option value="CUP">CUP</option></select><p class="muted">Las compras en USD se toman tal cual. Las compras en CUP se convierten con la tasa del día en que se hicieron.</p></div>
+  <div class="card"><b>Gastos indirectos (%)</b><input id="s_ind" inputmode="decimal" style="margin-top:8px" value="${IND()}"><p class="muted">Gas, agua, limpieza… Se suma este porcentaje al costo de insumos de cada dulce.</p></div>
   <div class="card"><b>Cómo calcular el costo de los insumos</b><select id="s_cost" style="margin-top:8px"><option value="maximo">Con el precio más alto que he pagado</option><option value="ultimo">Con el último precio</option></select></div>
   <div class="card"><b>Sincronizar y avisar al bot</b>
   <p class="muted">1) Toca "Enviar mis datos" y manda el archivo al grupo de Telegram del negocio. El bot lo lee para los avisos. 2) En el otro teléfono descarga ese archivo del grupo y toca "Recibir datos". Hagan lo mismo al revés y los dos quedan iguales. No se duplica nada.</p>
@@ -507,7 +510,7 @@ const A={
     window.open(calURL(`🍰 Hacer hoy para entregar mañana: ${Object.entries(totales(P)).map(([n,q])=>fmt(q)+' '+n).join(', ')}`,textoCocina(d,false),'',addDays(d,-1),'',0),'_blank')},
   newInsumo:()=>openInsumo(),
   editInsumo:id=>openInsumo(id),
-  saveInsumo:()=>{D.nombre=val('i_nom').trim();if(!D.nombre)return toast('Falta el nombre');D.unidad=val('i_uni');const np=num(val('i_pre')),nm=val('i_mon');if(np!==num(D.precio)||nm!==D.moneda||!D.tasa)D.tasa=T();D.precio=np;D.moneda=nm;D.cantidad=num(val('i_can'));D.minimo=num(val('i_min'));put('insumos',D);closeSheet();render()},
+  saveInsumo:()=>{D.nombre=val('i_nom').trim();if(!D.nombre)return toast('Falta el nombre');D.unidad=val('i_uni');const np=num(val('i_pre')),nm=val('i_mon');if(np!==num(D.precio)||nm!==D.moneda||!D.tasa)D.tasa=T();D.precio=np;D.moneda=nm;D.cantidad=num(val('i_can'));D.minimo=num(val('i_min'));D.sinCosto=document.getElementById('i_sc').checked;put('insumos',D);closeSheet();render()},
   delInsumo:id=>{if(!confirm('¿Eliminar este insumo? Se quitará de los cálculos.'))return;remove('insumos',id);closeSheet();render()},
   newPrep:()=>openPrep(),
   editPrep:id=>openPrep(id),
@@ -547,6 +550,7 @@ document.addEventListener('click',e=>{
 function onEdit(e){
   const t=e.target;
   if(t.id==='s_base'&&e.type==='change'){DB.config={...DB.config,base:t.value,updatedAt:Date.now()};save();toast('Guardado');return}
+  if(t.id==='s_ind'&&e.type==='change'){DB.config={...DB.config,indirectos:num(t.value),updatedAt:Date.now()};save();toast('Indirectos: '+fmt(num(t.value))+'%');return}
   if(t.id==='s_cost'&&e.type==='change'){DB.config={...DB.config,costeo:t.value,updatedAt:Date.now()};save();toast('Guardado')}
   if(t.id==='k_ins'){const o=t.value==='__otro';$('#k_descBox').style.display=o?'':'none';$('#k_canBox').style.visibility=o?'hidden':'';$('#k_updBox').style.display=o?'none':'flex'}
   if(!D)return;
