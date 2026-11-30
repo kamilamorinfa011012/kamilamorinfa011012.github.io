@@ -1,0 +1,26 @@
+{
+ "name": "Dulce Gustito",
+ "short_name": "Dulce Gustito",
+ "description": "Pedidos, cocina, insumos y cuentas de Dulce Gustito",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#fdf5e8",
+ "theme_color": "#8e4d26",
+ "lang": "es",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
