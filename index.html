@@ -275,7 +275,8 @@ V.cocina=()=>{
 V.inventario=()=>{
   const s=stocks(),L=live('insumos').filter(i=>!i.prep).sort(byName),PR=live('insumos').filter(i=>i.prep).sort(byName);
   let h=`<div class="row between"><h2>Insumos</h2><div class="row"><button class="btn sm sec" data-a="newPrep">+ Preparación</button><button class="btn sm" data-a="newInsumo">+ Insumo</button></div></div>
-  <div class="row" style="margin-bottom:10px"><button class="btn sec" style="flex:1" data-a="newCompra">Compra o gasto</button><button class="btn sec" style="flex:1" data-a="newAjuste">Corregir existencia</button></div>`;
+  <div class="row" style="margin-bottom:10px"><button class="btn sec" style="flex:1" data-a="newCompra">Compra o gasto</button><button class="btn sec" style="flex:1" data-a="newAjuste">Corregir existencia</button></div>
+  <button class="btn sec block" style="margin-bottom:10px" data-a="conteo">📋 Conteo general (contar todo lo que hay)</button>`;
   if(PR.length)h+=`<h3>🥣 Preparaciones base</h3><div class="card"><table>${PR.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr><td data-a="editPrep" data-id="${i.id}">${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}<div class="muted">${u===null?'falta receta o rendimiento':fmtU(u)+' '+B()+'/'+i.unidad}</div></td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r"><button class="btn sm" data-a="tanda" data-id="${i.id}">Hice tanda</button></td></tr>`}).join('')}</table><p class="muted">Toca el nombre para editar la receta. "Hice tanda" descuenta sus insumos y suma la preparación al inventario.</p></div><h3>Insumos</h3>`;
   if(!L.length)return h+'<div class="card muted">Agrega tus insumos (harina, azúcar, huevos, leche condensada…) con su último precio de compra.</div>';
   h+=`<div class="card"><table><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Costo</th></tr>${L.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr data-a="editInsumo" data-id="${i.id}"><td>${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}</td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r muted">${i.sinCosto?'sin costo':u===null?'sin precio':fmtU(u)+' '+B()+'/'+i.unidad}</td></tr>`}).join('')}</table><p class="muted">Toca un insumo para editarlo. La existencia sube con las compras y baja sola cuando un pedido pasa a "Listo". Si aparece en negativo, usa "Corregir existencia".</p></div>`;
@@ -348,6 +349,11 @@ function verCompras(){const C=live('compras').sort((a,b)=>(b.fecha||'').localeCo
   (Object.keys(g).map(k=>{const L=g[k],t=L.reduce((s,c)=>s+compraCUP(c),0),ins=L.filter(c=>c.insumoId).reduce((s,c)=>s+compraCUP(c),0);let nm=k?new Date(k+'-15T12:00').toLocaleDateString('es',{month:'long',year:'numeric'}):'Sin fecha';nm=nm.charAt(0).toUpperCase()+nm.slice(1);
    return `<h3>${nm}</h3><div class="card"><div class="row between"><b>${fmt(t)} CUP</b><span class="muted">Insumos ${fmt(ins,0)} · Otros ${fmt(t-ins,0)}</span></div><table>${L.map(filaCompra).join('')}</table></div>`}).join('')||'<p class="muted">Todavía no hay compras.</p>')+
   `<button class="btn sec block" style="margin-top:8px" data-a="close">Cerrar</button>`)}
+
+function openConteo(){const s=stocks(),L=live('insumos').sort((a,b)=>(a.prep?1:0)-(b.prep?1:0)||byName(a,b));
+  sheet(`<h2>Conteo general</h2><p class="muted">Escribe lo que hay de verdad de cada cosa, en su unidad. Deja vacío lo que no cuentes y no se cambia.<br>Consejo: paquetes cerrados × lo que trae cada uno, más lo abierto pesado en la balanza.</p>
+  <div class="card"><table><tr><th>Insumo</th><th class="r">Según app</th><th class="r">Hay de verdad</th></tr>${L.map(i=>`<tr><td>${i.prep?'🥣 ':''}${esc(i.nombre)}</td><td class="r muted">${fmt(s[i.id]||0)} ${i.unidad}</td><td class="r" style="width:110px"><input inputmode="decimal" data-cnt="${i.id}" placeholder="${i.unidad}" style="padding:6px;text-align:right"></td></tr>`).join('')}</table></div>
+  <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="saveConteo">Guardar conteo</button></div>`)}
 
 /* ----- Catálogo ----- */
 V.catalogo=()=>{
@@ -530,6 +536,8 @@ const A={
   delCompra:id=>{if(!confirm('¿Eliminar esta compra o gasto?'))return;remove('compras',id);const ab=$('#sheet').classList.contains('open');render();if(ab)verCompras()},
   verCompras,
   newAjuste:openAjuste,
+  conteo:openConteo,
+  saveConteo:()=>{const s=stocks();let n=0;document.querySelectorAll('[data-cnt]').forEach(el=>{if(el.value.trim()==='')return;const id=el.dataset.cnt,d=num(el.value)-(s[id]||0);if(Math.abs(d)>1e-9){put('ajustes',{fecha:today(),insumoId:id,cantidad:d,motivo:'Conteo general'});n++}});closeSheet();toast(n?`Conteo guardado: ${n} insumos ajustados`:'No había nada que cambiar');render()},
   saveAjuste:()=>{const id=val('a_ins'),c=num(val('a_can'));if(!id)return;const delta=val('a_modo')==='real'?c-(stocks()[id]||0):c;if(!delta)return toast('No hay nada que corregir');put('ajustes',{fecha:today(),insumoId:id,cantidad:delta,motivo:val('a_mot')});closeSheet();toast('Existencia corregida');render()},
   newProd:()=>openProducto(),
   editProd:id=>openProducto(id),
