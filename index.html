@@ -213,7 +213,7 @@ function openPedido(id){
   <div class="grid2"><div><label>Día de entrega</label><input type="date" id="f_ent"></div><div><label>Hora</label><input type="time" id="f_hora"></div></div>
   <div class="grid2"><div><label>Entrega</label><select id="f_tipo"><option value="domicilio">A domicilio</option><option value="recoge">Lo recogen</option></select></div><div><label>Dirección</label><input id="f_dir" autocomplete="off"></div></div>
   <h3>Dulces</h3><div class="pgrid" id="pgrid"></div>
-  <button class="btn sec block" style="margin-top:8px" data-a="custom">+ Dulce personalizado</button>
+  <div class="row" style="margin-top:8px"><button class="btn sec" style="flex:1" data-a="custom">+ Dulce personalizado</button><button class="btn sec" style="flex:1" data-a="insLine">+ Insumo o envase suelto</button></div>
   <div id="customBox"></div>
   <h3>En este pedido</h3><div id="lines"></div>
   <div class="grid2"><div><label>Envío (+) o descuento (−)</label><input id="f_aj" inputmode="decimal"></div><div><label>Cobrado <b data-a="cobTodo" style="color:var(--brand)">· todo</b></label><input id="f_cob" inputmode="decimal"></div></div>
@@ -230,7 +230,7 @@ function renderPgrid(){
   $('#pgrid').innerHTML=ps.map(p=>{const n=D.items.filter(i=>i.productoId===p.id&&!i.custom).reduce((s,i)=>s+num(i.cantidad),0);return `<button class="pbtn" data-a="addProd" data-id="${p.id}">${n?`<span class="n">${fmt(n)}</span>`:''}<b>${esc(p.nombre)}</b><span class="muted">${num(p.precio)?fmt(priceIn(p,D.moneda,tasaD()))+' '+D.moneda:'sin precio'}</span></button>`}).join('')||'<p class="muted">Agrega dulces en Catálogo.</p>';
 }
 function renderLines(){
-  $('#lines').innerHTML=D.items.length?D.items.map((it,i)=>`<div class="line"><div><b style="font-size:14px">${esc(it.nombre)}</b>${it.custom?'<div class="muted">personalizado</div>':''}</div><input inputmode="decimal" value="${it.cantidad}" data-li="${i}" data-f="cantidad"><input inputmode="decimal" value="${it.precio}" data-li="${i}" data-f="precio"><button class="x" data-a="delLine" data-id="${i}">×</button></div>`).join('')+`<div class="muted">Columnas: cantidad · precio por unidad (${D.moneda})</div>`:'<p class="muted">Toca un dulce de arriba para añadirlo.</p>';
+  $('#lines').innerHTML=D.items.length?D.items.map((it,i)=>`<div class="line"><div><b style="font-size:14px">${esc(it.nombre)}</b>${it.custom?'<div class="muted">personalizado</div>':it.insumo?'<div class="muted">insumo suelto</div>':''}</div><input inputmode="decimal" value="${it.cantidad}" data-li="${i}" data-f="cantidad"><input inputmode="decimal" value="${it.precio}" data-li="${i}" data-f="precio"><button class="x" data-a="delLine" data-id="${i}">×</button></div>`).join('')+`<div class="muted">Columnas: cantidad · precio por unidad (${D.moneda})</div>`:'<p class="muted">Toca un dulce de arriba para añadirlo.</p>';
   renderTot();
 }
 function renderTot(){
@@ -251,6 +251,12 @@ function openCustom(){
   <div class="row" style="margin-top:10px"><button class="btn sec" data-a="closeCustom">Quitar</button><button class="btn" style="flex:1" data-a="addCustom">Añadir al pedido</button></div></div>`;
   $('#c_nom').focus();
 }
+
+function openInsLine(){
+  $('#customBox').innerHTML=`<div class="card" style="margin-top:8px"><label>Insumo o envase</label><select id="x_ins">${insOptions('',true)}</select>
+  <div class="grid2"><div><label>Cantidad</label><input id="x_can" value="1" inputmode="decimal"></div><div><label>Precio por unidad (${D.moneda})</label><input id="x_pre" value="0" inputmode="decimal"></div></div>
+  <p class="muted">Precio 0 si no lo cobran aparte. Se descuenta de la existencia al marcar el pedido como Listo.</p>
+  <div class="row" style="margin-top:10px"><button class="btn sec" data-a="closeCustom">Quitar</button><button class="btn" style="flex:1" data-a="addInsLine">Añadir al pedido</button></div></div>`}
 
 /* ----- Cocina ----- */
 V.cocina=()=>{
@@ -503,6 +509,10 @@ const A={
   addProd:id=>{const p=byId('productos',id);const ex=D.items.find(i=>i.productoId===id&&!i.custom);if(ex)ex.cantidad=num(ex.cantidad)+1;else D.items.push({productoId:id,nombre:p.nombre,cantidad:1,precio:priceIn(p,D.moneda,tasaD()),costo:costoProducto(p).cost,costoMon:B(),receta:p.receta.map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)/rinde(p)}))});renderPgrid();renderLines()},
   delLine:i=>{D.items.splice(+i,1);renderPgrid();renderLines()},
   custom:openCustom,
+  insLine:openInsLine,
+  addInsLine:()=>{const ins=byId('insumos',val('x_ins'));if(!ins)return toast('Elige un insumo');const q=num(val('x_can'));if(q<=0)return toast('Pon la cantidad');
+    D.items.push({productoId:null,insumo:true,nombre:ins.nombre,cantidad:q,precio:num(val('x_pre')),costo:unitCost(ins)||0,costoMon:B(),receta:[{insumoId:ins.id,cantidad:1}]});
+    $('#customBox').innerHTML='';renderLines();renderPgrid()},
   closeCustom:()=>{$('#customBox').innerHTML=''},
   addCustom:()=>{const nom=val('c_nom').trim();if(!nom)return toast('Escribe qué es');const base=byId('productos',val('c_base')),fac=num(val('c_fac'))||1,man=num(val('c_cos'));
     D.items.push({productoId:null,custom:true,nombre:nom,cantidad:num(val('c_can'))||1,precio:num(val('c_pre')),costo:man>0?man:base?fac*costoProducto(base).cost:0,costoMon:B(),receta:base?base.receta.map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)*fac/rinde(base)})):[]});
