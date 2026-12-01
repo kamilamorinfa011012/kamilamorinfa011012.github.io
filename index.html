@@ -137,7 +137,7 @@ function pago(o){const t=orderTotal(o),c=num(o.cobrado);if(c<=0)return ['Sin cob
 
 /* ---------- inventario ---------- */
 function consumo(estados){const m={};live('pedidos').filter(o=>estados.includes(o.estado)).forEach(o=>o.items.forEach(it=>(it.receta||[]).forEach(r=>{m[r.insumoId]=(m[r.insumoId]||0)+num(r.cantidad)*num(it.cantidad)})));return m}
-function stocks(){const s={};live('insumos').forEach(i=>s[i.id]=0);live('compras').forEach(c=>{if(c.insumoId)s[c.insumoId]=(s[c.insumoId]||0)+num(c.cantidad)});live('ajustes').forEach(a=>s[a.insumoId]=(s[a.insumoId]||0)+num(a.cantidad));live('producciones').forEach(p=>{const t=num(p.tandas);s[p.prepId]=(s[p.prepId]||0)+t*num(p.rinde);(p.receta||[]).forEach(r=>s[r.insumoId]=(s[r.insumoId]||0)-t*num(r.cantidad))});const u=consumo(['listo','entregado']);for(const k in u)s[k]=(s[k]||0)-u[k];return s}
+function stocks(){const s={};live('insumos').forEach(i=>s[i.id]=0);live('compras').forEach(c=>{if(c.insumoId&&!c.noStock)s[c.insumoId]=(s[c.insumoId]||0)+num(c.cantidad)});live('ajustes').forEach(a=>s[a.insumoId]=(s[a.insumoId]||0)+num(a.cantidad));live('producciones').forEach(p=>{const t=num(p.tandas);s[p.prepId]=(s[p.prepId]||0)+t*num(p.rinde);(p.receta||[]).forEach(r=>s[r.insumoId]=(s[r.insumoId]||0)-t*num(r.cantidad))});const u=consumo(['listo','entregado']);for(const k in u)s[k]=(s[k]||0)-u[k];return s}
 function bajos(){const s=stocks();return live('insumos').filter(i=>num(i.minimo)>0&&(s[i.id]||0)<=num(i.minimo))}
 
 /* ---------- interfaz ---------- */
@@ -304,6 +304,8 @@ function openCompra(){
   <label>Tasa de ese día (1 USD = ? CUP)</label><input id="k_tasa" inputmode="decimal">
   <p class="muted">Para el balance. Si es una compra de hoy, deja la tasa de hoy. Si es de la libreta, pon la de ese día aunque sea aproximada.</p>
   <label id="k_updBox" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="k_upd" checked style="width:auto"> Guardar como precio actual del insumo</label>
+  <label id="k_nsBox" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="k_ns" style="width:auto"> Ya está contada en el inventario (no sumar existencia)</label>
+  <p class="muted" id="k_nsTip">Márcala para compras viejas que ya entraron en un conteo: cuenta como gasto y para el costo, pero no cambia lo que hay.</p>
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="saveCompra">Guardar</button></div>`);
   setv('k_fec',today());setv('k_tasa',T()||'');
 }
@@ -342,7 +344,7 @@ function openTanda(id){const p=byId('insumos',id);if(!p.receta||!p.receta.length
 
 const compraCUP=c=>toCUP(num(c.costo),c.moneda,c.moneda==='USD'?(num(c.tasa)||T()):T());
 const compraUSD=c=>c.moneda==='USD'?num(c.costo):((num(c.tasa)||T())?num(c.costo)/(num(c.tasa)||T()):0);
-function filaCompra(c){const i=c.insumoId?byId('insumos',c.insumoId):null;return `<tr><td>${fdate(c.fecha)}<div class="muted">${c.insumoId?esc(i?i.nombre:'?'):'➕ '+esc(c.descripcion||'Otro gasto')}</div></td><td class="r">${c.insumoId?fmt(num(c.cantidad))+' '+(i?i.unidad:''):''}<div class="muted">${fmt(num(c.costo))} ${c.moneda}</div></td><td class="r"><button class="x" data-a="delCompra" data-id="${c.id}">×</button></td></tr>`}
+function filaCompra(c){const i=c.insumoId?byId('insumos',c.insumoId):null;return `<tr><td>${fdate(c.fecha)}<div class="muted">${c.insumoId?esc(i?i.nombre:'?'):'➕ '+esc(c.descripcion||'Otro gasto')}</div></td><td class="r">${c.insumoId?fmt(num(c.cantidad))+' '+(i?i.unidad:''):''}<div class="muted">${fmt(num(c.costo))} ${c.moneda}${c.noStock?' · ya contada':''}</div></td><td class="r"><button class="x" data-a="delCompra" data-id="${c.id}">×</button></td></tr>`}
 function verCompras(){const C=live('compras').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||b.updatedAt-a.updatedAt);const g={};C.forEach(c=>{const k=(c.fecha||'').slice(0,7);(g[k]=g[k]||[]).push(c)});
   const tot=C.reduce((s,c)=>s+compraCUP(c),0);
   sheet(`<div class="row between"><h2>Compras y gastos</h2><button class="btn sm" data-a="newCompra">+ Añadir</button></div><div class="card"><div class="row between"><span>Total desde el inicio</span><b>${money(tot)}</b></div></div>`+
@@ -530,10 +532,10 @@ const A={
     if(mon!=='USD'&&!num(val('k_tasa')))return toast('Pon la tasa del día de esa compra');
     if(val('k_ins')==='__otro'){const ds=val('k_desc').trim();if(!ds)return toast('Escribe qué fue');if(cos<=0)return toast('Falta cuánto pagaste');put('compras',{fecha:val('k_fec')||today(),insumoId:null,descripcion:ds,cantidad:0,costo:cos,moneda:mon,tasa:num(val('k_tasa'))||T()});closeSheet();toast('Gasto registrado');render();return}
     const ins=byId('insumos',val('k_ins')),can=num(val('k_can'));if(!ins)return toast('Elige un insumo');if(can<=0)return toast('Falta la cantidad');
-    put('compras',{fecha:val('k_fec')||today(),insumoId:ins.id,cantidad:can,costo:cos,moneda:mon,tasa:num(val('k_tasa'))||T()});
+    put('compras',{fecha:val('k_fec')||today(),insumoId:ins.id,cantidad:can,costo:cos,moneda:mon,tasa:num(val('k_tasa'))||T(),noStock:document.getElementById('k_ns').checked});
     if(document.getElementById('k_upd').checked&&cos>0){ins.precio=cos;ins.cantidad=can;ins.moneda=mon;ins.tasa=num(val('k_tasa'))||T();put('insumos',ins)}
     closeSheet();toast('Compra registrada');render()},
-  delCompra:id=>{if(!confirm('¿Eliminar esta compra o gasto?'))return;remove('compras',id);const ab=$('#sheet').classList.contains('open');render();if(ab)verCompras()},
+  delCompra:id=>{const cc=byId('compras',id);if(!confirm(cc&&cc.insumoId&&!cc.noStock?'¿Eliminar esta compra? La existencia de ese insumo bajará en esa cantidad. Si ya hiciste un conteo, después corrige la existencia.':'¿Eliminar esta compra o gasto?'))return;remove('compras',id);const ab=$('#sheet').classList.contains('open');render();if(ab)verCompras()},
   verCompras,
   newAjuste:openAjuste,
   conteo:openConteo,
@@ -560,7 +562,7 @@ function onEdit(e){
   if(t.id==='s_base'&&e.type==='change'){DB.config={...DB.config,base:t.value,updatedAt:Date.now()};save();toast('Guardado');return}
   if(t.id==='s_ind'&&e.type==='change'){DB.config={...DB.config,indirectos:num(t.value),updatedAt:Date.now()};save();toast('Indirectos: '+fmt(num(t.value))+'%');return}
   if(t.id==='s_cost'&&e.type==='change'){DB.config={...DB.config,costeo:t.value,updatedAt:Date.now()};save();toast('Guardado')}
-  if(t.id==='k_ins'){const o=t.value==='__otro';$('#k_descBox').style.display=o?'':'none';$('#k_canBox').style.visibility=o?'hidden':'';$('#k_updBox').style.display=o?'none':'flex'}
+  if(t.id==='k_ins'){const o=t.value==='__otro';$('#k_descBox').style.display=o?'':'none';$('#k_canBox').style.visibility=o?'hidden':'';$('#k_updBox').style.display=o?'none':'flex';$('#k_nsBox').style.display=o?'none':'flex';$('#k_nsTip').style.display=o?'none':''}
   if(!D)return;
   if(t.dataset.li!==undefined){D.items[+t.dataset.li][t.dataset.f]=num(t.value);renderTot();if(t.dataset.f==='cantidad')renderPgrid();return}
   if(t.dataset.pi!==undefined){const r=D.receta[+t.dataset.pi];if(t.dataset.f==='insumoId'){r.insumoId=t.value;if(e.type==='change')renderPrepRec()}else{r.cantidad=t.value;renderRcost()}return}
