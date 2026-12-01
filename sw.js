@@ -1,6 +1,6 @@
 // Dulce Gustito: guarda la app en el teléfono para que abra sin internet
 // y descarga la versión nueva en segundo plano cuando hay conexión.
-const C = 'dulcegustito-v1';
+const C = 'dulcegustito-v2';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS)));
@@ -11,7 +11,19 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const r = e.request;
-  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  // Letras de Google Fonts: se guardan para que la app se vea igual sin internet
+  if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
+    e.respondWith(caches.open(C).then(async c => {
+      const hit = await c.match(r);
+      if (hit) return hit;
+      try { const res = await fetch(r); if (res && (res.ok || res.type === 'opaque')) c.put(r, res.clone()); return res; }
+      catch (err) { return new Response('', { status: 503 }); }
+    }));
+    return;
+  }
+  if (u.origin !== location.origin) return;
   e.respondWith(caches.open(C).then(async c => {
     const hit = (await c.match(r, { ignoreSearch: true })) || (r.mode === 'navigate' ? await c.match('index.html') : null);
     const net = fetch(r).then(res => {
