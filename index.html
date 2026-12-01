@@ -336,9 +336,9 @@ V.cocina=()=>{
   const g={};P.forEach(o=>(g[o.entrega]=g[o.entrega]||[]).push(o));
   const mn=addDays(t,1);h+=`<p class="muted">Hoy: ${(g[t]||[]).length} pedido(s) por hacer · Mañana: ${(g[mn]||[]).length}</p>`;
   Object.keys(g).sort().forEach(d=>{
-    const tot={};g[d].forEach(o=>o.items.forEach(i=>tot[i.nombre]=(tot[i.nombre]||0)+num(i.cantidad)));
+    const LL=agrupar(g[d]),tpz=textoPiezas(sumaPiezas(LL));
     h+=`<div class="card"><div class="row between"><b>${fdate(d)}${d===t?' · HOY':d===mn?' · MAÑANA':''}</b>${d&&d<t?'<span class="tag t-bad">Atrasado</span>':''}</div>
-    <table>${Object.entries(tot).map(([n,q])=>`<tr><td>${esc(n)}</td><td class="r"><b>${fmt(q)}</b></td></tr>`).join('')}</table>
+    <table>${LL.map((x,i)=>`<tr><td>${i+1}. ${esc(x.nombre)}${extraPiezas(x)?`<div class="muted">${esc(extraPiezas(x).slice(2,-1))}</div>`:''}</td><td class="r"><b>${fmt(x.cantidad)}</b></td></tr>`).join('')}</table>${tpz.length?`<div style="margin-top:6px"><b>Total:</b> ${esc(tpz.join(', '))}</div>`:''}
     <div class="muted" style="margin-top:6px">${g[d].map(o=>esc(o.cliente)+(o.hora?' ('+esc(o.hora)+')':'')+(o.notas?' — '+esc(o.notas):'')).join(' · ')}</div>
     <button class="btn sm sec" style="margin-top:8px" data-a="copiarCocina" data-id="${d}">Copiar para WhatsApp</button></div>`;
   });
@@ -455,13 +455,15 @@ function openProducto(id){
   D=id?JSON.parse(JSON.stringify(byId('productos',id))):{nombre:'',precio:'',moneda:'CUP',receta:[],rinde:1};
   sheet(`<h2>${id?'Editar':'Nuevo'} dulce</h2><label>Nombre</label><input id="p_nom">
   <div class="grid2"><div><label>Precio de venta (por unidad)</label><input id="p_pre" inputmode="decimal"></div><div><label>Moneda</label><select id="p_mon"><option>CUP</option><option>USD</option></select></div></div>
+  <div class="grid2"><div><label>Piezas que trae</label><input id="p_pz" inputmode="numeric" placeholder="1"></div><div><label>Nombre de las piezas</label><input id="p_pzn" placeholder="Ej: minidonitas"></div></div>
+  <p class="muted help">Para el total en los mensajes de WhatsApp: 17 de "sueltas (3)" son 51 minidonitas. Los dulces con el mismo nombre de pieza se suman juntos.</p>
   <h3>Receta</h3><label>Esta receta rinde (unidades que vendes)</label><input id="p_rin" inputmode="decimal" placeholder="Ej: 12 magdalenas, 5 minicakes, 1 cake">
   <p class="muted help">Escribe la receta completa, tal como está en la libreta. La app la divide entre lo que rinde. Las preparaciones base (🥣) también se pueden usar aquí.</p>
   <div id="rec"></div><button class="btn sec block" data-a="addRec">+ Insumo a la receta</button>
   <div id="pcost" class="card" style="margin-top:10px"></div>
   ${id?`<button class="btn bad block" style="margin-top:6px" data-a="delProd" data-id="${id}">Eliminar dulce</button>`:''}
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="saveProd">Guardar</button></div>`);
-  setv('p_nom',D.nombre);setv('p_pre',D.precio);setv('p_mon',D.moneda);setv('p_rin',rinde(D));renderRec();
+  {const z=piezasDe(D);setv('p_pz',D.nombre||D.piezas?z.n:'');setv('p_pzn',z.noun)}setv('p_nom',D.nombre);setv('p_pre',D.precio);setv('p_mon',D.moneda);setv('p_rin',rinde(D));renderRec();
 }
 function renderRec(){
   if(!live('insumos').length){$('#rec').innerHTML='<p class="alert">Primero agrega insumos en la pestaña Insumos.</p>';renderPcost();return}
@@ -560,7 +562,7 @@ function copyText(t){
   if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(()=>toast('Copiado'),fb);else fb();
 }
 function resumen(o,neg=true){const t=orderTotal(o),c=num(o.cobrado),b=neg?'*':'';
-  return `${b}Dulce Gustito${b} – Pedido\nCliente: ${o.cliente}${o.tel?' ('+o.tel+')':''}\nEntrega: ${fdate(o.entrega)}${o.hora?' '+o.hora:''} · ${o.tipo==='recoge'?'lo recogen':'a domicilio'}${o.dir?'\nDirección: '+o.dir:''}\n${o.items.map(i=>`• ${fmt(num(i.cantidad))}× ${i.nombre} – ${fmt(num(i.cantidad)*num(i.precio))} ${o.moneda}`).join('\n')}${num(o.ajuste)?`\nEnvío/descuento: ${fmt(num(o.ajuste))} ${o.moneda}`:''}\n${b}Total: ${fmt(t)} ${o.moneda}${b}${c>0&&c<t?`\nPagado: ${fmt(c)} · Falta: ${fmt(t-c)} ${o.moneda}`:c>=t&&t>0?'\nYa pagado':''}${o.notas?`\nNotas: ${o.notas}`:''}`}
+  return `${b}Dulce Gustito${b} – Pedido\nCliente: ${o.cliente}${o.tel?' ('+o.tel+')':''}\nEntrega: ${fdate(o.entrega)}${o.hora?' '+o.hora:''} · ${o.tipo==='recoge'?'lo recogen':'a domicilio'}${o.dir?'\nDirección: '+o.dir:''}\n\n${o.items.map((i,k)=>`${k+1}. ${fmt(num(i.cantidad))}× ${i.nombre}${extraPiezas(i)} – ${fmt(num(i.cantidad)*num(i.precio))} ${o.moneda}`).join('\n')}${(z=>z.length?`\n${b}Total de dulces:${b} ${z.join(', ')}`:'')(textoPiezas(sumaPiezas(o.items)))}\n${num(o.ajuste)?`\nEnvío/descuento: ${fmt(num(o.ajuste))} ${o.moneda}`:''}\n${b}Total: ${fmt(t)} ${o.moneda}${b}${c>0&&c<t?`\nPagado: ${fmt(c)} · Falta: ${fmt(t-c)} ${o.moneda}`:c>=t&&t>0?'\nYa pagado':''}${o.notas?`\nNotas: ${o.notas}`:''}`}
 function calURL(title,details,loc,fecha,hora,mins){
   let dates;const f8=iso=>iso.replace(/-/g,'');
   if(hora){const st=new Date(fecha+'T'+hora),en=new Date(st.getTime()+mins*60000),p=n=>String(n).padStart(2,'0'),f=x=>f8(isoOf(x))+'T'+p(x.getHours())+p(x.getMinutes())+'00';dates=f(st)+'/'+f(en)}
@@ -570,10 +572,21 @@ function calURL(title,details,loc,fecha,hora,mins){
 }
 const entregasDe=d=>live('pedidos').filter(o=>o.entrega===d&&(o.estado==='pendiente'||o.estado==='listo')).sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99'));
 const pendDe=d=>live('pedidos').filter(o=>o.estado==='pendiente'&&o.entrega===d);
+function piezasDe(p){if(!p)return {n:1,noun:''};const nm=p.nombre||'';
+  let n=num(p.piezas);if(!(n>0)){const m=nm.match(/\((\d+)\)|pack de (\d+)|\b(?:vaso|canoa|caja|bandeja)\s+(\d+)/i);n=m?num(m[1]||m[2]||m[3]):1}
+  let noun=(p.pieza||'').trim();if(!noun){noun=/minidonita/i.test(nm)?'minidonitas':/alfajor/i.test(nm)?'alfajores':/magdalena/i.test(nm)?'magdalenas':''}
+  return {n,noun}}
+const variante=nm=>{const i=(nm||'').indexOf(' · ');return i<0?'':nm.slice(i+3).trim()};
+/* total de piezas: {noun:{q, var:{variante:q}}} */
+function sumaPiezas(items){const T={};items.forEach(it=>{if(it.custom||it.insumo)return;const p=byId('productos',it.productoId);let {n,noun}=piezasDe(p);if(!(n>0))n=1;if(!noun){noun=it.nombre;n=1}const q=num(it.cantidad)*n,v=noun===it.nombre?'':variante(it.nombre);const g=T[noun]=T[noun]||{q:0,v:{}};g.q+=q;if(v)g.v[v]=(g.v[v]||0)+q});return T}
+const textoPiezas=T=>Object.entries(T).map(([k,g])=>`${fmt(g.q)} ${k}${Object.keys(g.v).length>1?' ('+Object.entries(g.v).map(([v,q])=>v+' '+fmt(q)).join(' · ')+')':Object.keys(g.v).length===1?' '+Object.keys(g.v)[0]:''}`);
+function extraPiezas(it){if(it.custom||it.insumo)return '';const {n,noun}=piezasDe(byId('productos',it.productoId));return n>1&&noun?` (${fmt(num(it.cantidad)*n)} ${noun})`:''}
 function totales(P){const t={};P.forEach(o=>o.items.forEach(i=>t[i.nombre]=(t[i.nombre]||0)+num(i.cantidad)));return t}
-function textoEntregas(d,neg=true){const b=neg?'*':'';return `${b}Entregas – ${fdate(d)}${b}\n\n`+entregasDe(d).map((o,i)=>{const f=orderTotal(o)-num(o.cobrado);return `${i+1}. ${o.hora?o.hora+' · ':''}${o.cliente}${o.tel?' · '+o.tel:''}\n${o.tipo==='recoge'?'🏠 Lo recogen':'🛵 '+(o.dir||'sin dirección')}\n${o.items.map(x=>fmt(num(x.cantidad))+'× '+x.nombre).join(', ')}\n${f>0.001?'Cobrar: '+fmt(f)+' '+o.moneda:orderTotal(o)>0?'Ya pagado':''}${o.notas?'\nNotas: '+o.notas:''}`}).join('\n\n')}
+function textoEntregas(d,neg=true){const b=neg?'*':'';return `${b}Entregas – ${fdate(d)}${b}\n\n`+entregasDe(d).map((o,i)=>{const f=orderTotal(o)-num(o.cobrado);return `${i+1}. ${o.hora?o.hora+' · ':''}${o.cliente}${o.tel?' · '+o.tel:''}\n${o.tipo==='recoge'?'🏠 Lo recogen':'🛵 '+(o.dir||'sin dirección')}\n${o.items.map(x=>fmt(num(x.cantidad))+'× '+x.nombre+extraPiezas(x)).join(', ')}${(z=>z.length?'\nTotal de dulces: '+z.join(', '):'')(textoPiezas(sumaPiezas(o.items)))}\n${f>0.001?'Cobrar: '+fmt(f)+' '+o.moneda:orderTotal(o)>0?'Ya pagado':''}${o.notas?'\nNotas: '+o.notas:''}`}).join('\n\n')}
 function textoCocina(d,neg=true){const b=neg?'*':'',P=pendDe(d),notas=P.filter(o=>o.notas).map(o=>`${o.cliente}: ${o.notas}`);
-  return `${b}Para hacer – entrega ${fdate(d)}${b}\n${Object.entries(totales(P)).map(([n,q])=>`• ${fmt(q)} ${n}`).join('\n')}${notas.length?'\n\nNotas:\n'+notas.join('\n'):''}`}
+  const L=agrupar(P),tp=textoPiezas(sumaPiezas(L));
+  return `${b}Para hacer – entrega ${fdate(d)}${b}\n${L.map((x,i)=>`${i+1}. ${x.nombre}: ${fmt(x.cantidad)}${extraPiezas(x)}`).join('\n')}${tp.length?`\n\n${b}Total:${b} ${tp.join(', ')}`:''}${notas.length?'\n\nNotas:\n'+notas.join('\n'):''}`}
+function agrupar(P){const m={};P.forEach(o=>o.items.forEach(i=>{const k=i.nombre;m[k]=m[k]||{...i,cantidad:0};m[k].cantidad+=num(i.cantidad)}));return Object.values(m)}
 const A={
   go:id=>{state.v=id;render();scrollTo(0,0)},
   filtro:id=>{state.f=id;render()},
@@ -643,7 +656,7 @@ const A={
   editProd:id=>openProducto(id),
   addRec:()=>{D.receta.push({insumoId:'',cantidad:''});renderRec()},
   delRec:i=>{D.receta.splice(+i,1);renderRec()},
-  saveProd:()=>{D.nombre=val('p_nom').trim();if(!D.nombre)return toast('Falta el nombre');D.precio=num(val('p_pre'));D.moneda=val('p_mon');D.rinde=num(val('p_rin'))>0?num(val('p_rin')):1;D.receta=D.receta.filter(r=>r.insumoId&&num(r.cantidad)>0).map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)}));put('productos',D);closeSheet();render()},
+  saveProd:()=>{D.nombre=val('p_nom').trim();if(!D.nombre)return toast('Falta el nombre');D.piezas=num(val('p_pz'))>0?num(val('p_pz')):1;D.pieza=val('p_pzn').trim();D.precio=num(val('p_pre'));D.moneda=val('p_mon');D.rinde=num(val('p_rin'))>0?num(val('p_rin')):1;D.receta=D.receta.filter(r=>r.insumoId&&num(r.cantidad)>0).map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)}));put('productos',D);closeSheet();render()},
   delProd:id=>{if(!confirm('¿Eliminar este dulce del catálogo? Los pedidos viejos no cambian.'))return;remove('productos',id);closeSheet();render()},
   saveTasa:()=>{const t=num(val('s_tasa'));if(t<=0)return toast('Escribe una tasa válida');DB.config={...DB.config,tasa:t,updatedAt:Date.now()};save();render();toast('Tasa guardada')},
   saveDev:()=>{DB.deviceName=val('s_dev').trim();save();toast('Nombre guardado')},
