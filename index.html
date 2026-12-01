@@ -137,7 +137,14 @@ function pago(o){const t=orderTotal(o),c=num(o.cobrado);if(c<=0)return ['Sin cob
 
 /* ---------- inventario ---------- */
 function consumo(estados){const m={};live('pedidos').filter(o=>estados.includes(o.estado)).forEach(o=>o.items.forEach(it=>(it.receta||[]).forEach(r=>{m[r.insumoId]=(m[r.insumoId]||0)+num(r.cantidad)*num(it.cantidad)})));return m}
-function stocks(){const s={};live('insumos').forEach(i=>s[i.id]=0);live('compras').forEach(c=>{if(c.insumoId&&!c.noStock)s[c.insumoId]=(s[c.insumoId]||0)+num(c.cantidad)});live('ajustes').forEach(a=>s[a.insumoId]=(s[a.insumoId]||0)+num(a.cantidad));live('producciones').forEach(p=>{const t=num(p.tandas);s[p.prepId]=(s[p.prepId]||0)+t*num(p.rinde);(p.receta||[]).forEach(r=>s[r.insumoId]=(s[r.insumoId]||0)-t*num(r.cantidad))});const u=consumo(['listo','entregado']);for(const k in u)s[k]=(s[k]||0)-u[k];return s}
+const AUTO=()=>DB.config.autoPrep!==false;
+function baseStocks(){const s={};live('insumos').forEach(i=>s[i.id]=0);live('compras').forEach(c=>{if(c.insumoId&&!c.noStock)s[c.insumoId]=(s[c.insumoId]||0)+num(c.cantidad)});live('ajustes').forEach(a=>s[a.insumoId]=(s[a.insumoId]||0)+num(a.cantidad));live('producciones').forEach(p=>{const t=num(p.tandas);s[p.prepId]=(s[p.prepId]||0)+t*num(p.rinde);(p.receta||[]).forEach(r=>s[r.insumoId]=(s[r.insumoId]||0)-t*num(r.cantidad))});return s}
+/* gasta qty del insumo id: si es preparación y está activo el modo automático, usa primero lo hecho y el resto lo saca de sus ingredientes */
+function gastar(s,id,qty,acc,depth=0){const ins=byId('insumos',id);
+  if(ins&&ins.prep&&AUTO()&&depth<4){const take=Math.max(0,Math.min(s[id]||0,qty));if(take>0){s[id]-=take;if(acc)acc[id]=(acc[id]||0)+take}const rem=qty-take;if(rem>1e-9){const rn=num(ins.rinde)>0?num(ins.rinde):1;(ins.receta||[]).forEach(r=>gastar(s,r.insumoId,num(r.cantidad)*rem/rn,acc,depth+1))}return}
+  s[id]=(s[id]||0)-qty;if(acc)acc[id]=(acc[id]||0)+qty}
+function gastarPedidos(s,estados,acc){live('pedidos').filter(o=>estados.includes(o.estado)).sort((a,b)=>(a.entrega||'').localeCompare(b.entrega||'')||(a.updatedAt||0)-(b.updatedAt||0)).forEach(o=>o.items.forEach(it=>(it.receta||[]).forEach(r=>gastar(s,r.insumoId,num(r.cantidad)*num(it.cantidad),acc))))}
+function stocks(){const s=baseStocks();gastarPedidos(s,['listo','entregado']);return s}
 function bajos(){const s=stocks();return live('insumos').filter(i=>num(i.minimo)>0&&(s[i.id]||0)<=num(i.minimo))}
 
 /* ---------- interfaz ---------- */
@@ -264,7 +271,7 @@ V.cocina=()=>{
     <div class="muted" style="margin-top:6px">${g[d].map(o=>esc(o.cliente)+(o.hora?' ('+esc(o.hora)+')':'')+(o.notas?' — '+esc(o.notas):'')).join(' · ')}</div>
     <button class="btn sm sec" style="margin-top:8px" data-a="copiarCocina" data-id="${d}">Copiar para WhatsApp</button></div>`;
   });
-  const need=consumo(['pendiente']),s=stocks();
+  const s=stocks(),need={};gastarPedidos({...s},['pendiente'],need);
   const rows=Object.keys(need).map(id=>({i:byId('insumos',id),n:need[id],s:s[id]||0})).filter(x=>x.i&&!x.i.deleted).sort((a,b)=>(a.s-a.n)-(b.s-b.n));
   if(rows.length){h+=`<h3>Insumos para todo lo pendiente</h3><div class="card"><table><tr><th>Insumo</th><th class="r">Hace falta</th><th class="r">Hay</th><th class="r">Falta</th></tr>${rows.map(x=>{const f=x.n-x.s;return `<tr><td>${esc(x.i.nombre)}</td><td class="r">${fmt(x.n)} ${x.i.unidad}</td><td class="r">${fmt(x.s)}</td><td class="r">${f>0?`<b style="color:var(--bad)">${fmt(f)}</b>`:'—'}</td></tr>`}).join('')}</table></div>`}
   else h+='<p class="muted">Cuando los dulces tengan receta en Catálogo, aquí verás qué insumos hacen falta.</p>';
@@ -277,7 +284,7 @@ V.inventario=()=>{
   let h=`<div class="row between"><h2>Insumos</h2><div class="row"><button class="btn sm sec" data-a="newPrep">+ Preparación</button><button class="btn sm" data-a="newInsumo">+ Insumo</button></div></div>
   <div class="row" style="margin-bottom:10px"><button class="btn sec" style="flex:1" data-a="newCompra">Compra o gasto</button><button class="btn sec" style="flex:1" data-a="newAjuste">Corregir existencia</button></div>
   <button class="btn sec block" style="margin-bottom:10px" data-a="conteo">📋 Conteo general (contar todo lo que hay)</button>`;
-  if(PR.length)h+=`<h3>🥣 Preparaciones base</h3><div class="card"><table>${PR.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr><td data-a="editPrep" data-id="${i.id}">${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}<div class="muted">${u===null?'falta receta o rendimiento':fmtU(u)+' '+B()+'/'+i.unidad}</div></td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r"><button class="btn sm" data-a="tanda" data-id="${i.id}">Hice tanda</button></td></tr>`}).join('')}</table><p class="muted">Toca el nombre para editar la receta. "Hice tanda" descuenta sus insumos y suma la preparación al inventario.</p></div><h3>Insumos</h3>`;
+  if(PR.length)h+=`<h3>🥣 Preparaciones base</h3><div class="card"><table>${PR.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr><td data-a="editPrep" data-id="${i.id}">${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}<div class="muted">${u===null?'falta receta o rendimiento':fmtU(u)+' '+B()+'/'+i.unidad}</div></td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r"><button class="btn sm" data-a="tanda" data-id="${i.id}">Hice tanda</button></td></tr>`}).join('')}</table><p class="muted">Toca el nombre para editar la receta. "Hice tanda" solo hace falta para lo que preparan por adelantado y guardan; si no hay nada hecho, los pedidos descuentan directamente los ingredientes.</p></div><h3>Insumos</h3>`;
   if(!L.length)return h+'<div class="card muted">Agrega tus insumos (harina, azúcar, huevos, leche condensada…) con su último precio de compra.</div>';
   h+=`<div class="card"><table><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Costo</th></tr>${L.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr data-a="editInsumo" data-id="${i.id}"><td>${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}</td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r muted">${i.sinCosto?'sin costo':u===null?'sin precio':fmtU(u)+' '+B()+'/'+i.unidad}</td></tr>`}).join('')}</table><p class="muted">Toca un insumo para editarlo. La existencia sube con las compras y baja sola cuando un pedido pasa a "Listo". Si aparece en negativo, usa "Corregir existencia".</p></div>`;
   const C=live('compras').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||b.updatedAt-a.updatedAt);
@@ -431,6 +438,7 @@ V.ajustes=()=>{
   <button class="btn block" style="margin-top:8px" data-a="saveTasa">Guardar tasa</button>
   <p class="muted">Cada pedido guarda la tasa del día en que se registró, así los reportes viejos no cambian cuando cambia la tasa.</p></div>
   <div class="card"><b>Moneda para costos y ganancias</b><select id="s_base" style="margin-top:8px"><option value="USD">USD (recomendado si compran en USD)</option><option value="CUP">CUP</option></select><p class="muted">Las compras en USD se toman tal cual. Las compras en CUP se convierten con la tasa del día en que se hicieron.</p></div>
+  <div class="card"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" id="s_auto" style="width:auto" ${AUTO()?'checked':''}> <b>Descontar preparaciones automáticamente</b></label><p class="muted">Al marcar un pedido como Listo, si no hay hecha la preparación que lleva (merengue, masa, crema…), se descuentan directamente sus ingredientes. Así no hace falta registrar "Hice tanda", salvo para lo que preparen por adelantado y guarden.</p></div>
   <div class="card"><b>Gastos indirectos (%)</b><input id="s_ind" inputmode="decimal" style="margin-top:8px" value="${IND()}"><p class="muted">Gas, agua, limpieza… Se suma este porcentaje al costo de insumos de cada dulce.</p></div>
   <div class="card"><b>Cómo calcular el costo de los insumos</b><select id="s_cost" style="margin-top:8px"><option value="maximo">Con el precio más alto que he pagado</option><option value="ultimo">Con el último precio</option></select></div>
   <div class="card"><b>Sincronizar y avisar al bot</b>
@@ -461,7 +469,7 @@ function merge(d){
 }
 $('#imp').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;const r=new FileReader();
-  r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='dulcegustito')throw 0;const n=merge(d);save();render();toast(n?`Listo: ${n} cambios recibidos de ${d.from||'otro teléfono'}`:'Ya tenías todo, no había cambios')}catch(err){toast('Ese archivo no es de la app Dulce Gustito')}e.target.value=''};
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='dulcegustito')throw 0;const n=merge(d);migrarMinidonitas();save();render();toast(n?`Listo: ${n} cambios recibidos de ${d.from||'otro teléfono'}`:'Ya tenías todo, no había cambios')}catch(err){toast('Ese archivo no es de la app Dulce Gustito')}e.target.value=''};
   r.readAsText(f);
 });
 
@@ -560,6 +568,7 @@ document.addEventListener('click',e=>{
 function onEdit(e){
   const t=e.target;
   if(t.id==='s_base'&&e.type==='change'){DB.config={...DB.config,base:t.value,updatedAt:Date.now()};save();toast('Guardado');return}
+  if(t.id==='s_auto'&&e.type==='change'){DB.config={...DB.config,autoPrep:t.checked,updatedAt:Date.now()};save();toast(t.checked?'Descuento automático activado':'Descuento automático desactivado');return}
   if(t.id==='s_ind'&&e.type==='change'){DB.config={...DB.config,indirectos:num(t.value),updatedAt:Date.now()};save();toast('Indirectos: '+fmt(num(t.value))+'%');return}
   if(t.id==='s_cost'&&e.type==='change'){DB.config={...DB.config,costeo:t.value,updatedAt:Date.now()};save();toast('Guardado')}
   if(t.id==='k_ins'){const o=t.value==='__otro';$('#k_descBox').style.display=o?'':'none';$('#k_canBox').style.visibility=o?'hidden':'';$('#k_updBox').style.display=o?'none':'flex';$('#k_nsBox').style.display=o?'none':'flex';$('#k_nsTip').style.display=o?'none':''}
@@ -575,6 +584,19 @@ function onEdit(e){
 }
 document.addEventListener('input',onEdit);
 document.addEventListener('change',onEdit);
+/* arreglo único: quitar preparaciones "listas" de minidonitas y poner sus ingredientes en las recetas */
+function migrarMinidonitas(){
+  const objetivo=DB.insumos.filter(i=>i.prep&&!i.deleted&&(['xlp-60f159b71f','xlp-eb52a10848'].includes(i.id)||/^minidonita (eurocao|az[uú]car glas)$/i.test(i.nombre.trim())));
+  if(!objetivo.length)return;
+  const ids=new Set(objetivo.map(i=>i.id));
+  live('productos').forEach(p=>{
+    if(!(p.receta||[]).some(r=>ids.has(r.insumoId)))return;
+    const m=new Map();const add=(id,q)=>m.set(id,(m.get(id)||0)+q);
+    p.receta.forEach(r=>{if(ids.has(r.insumoId)){const pr=byId('insumos',r.insumoId),rn=num(pr.rinde)>0?num(pr.rinde):1;(pr.receta||[]).forEach(x=>add(x.insumoId,num(x.cantidad)*num(r.cantidad)/rn))}else add(r.insumoId,num(r.cantidad))});
+    p.receta=[...m].map(([insumoId,cantidad])=>({insumoId,cantidad:Math.round(cantidad*10000)/10000}));put('productos',p)});
+  objetivo.forEach(i=>remove('insumos',i.id));
+}
+migrarMinidonitas();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 render();
