@@ -1,16 +1,27 @@
 // Dulce Gustito: guarda la app en el teléfono para que abra sin internet
 // y descarga la versión nueva en segundo plano cuando hay conexión.
-const C = 'dulcegustito-v2';
+const C = 'dulcegustito-v3';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS)));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== 'dg-share').map(x => caches.delete(x)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const r = e.request;
+  // Archivo compartido desde Telegram (Compartir → Dulce Gustito): se guarda y la app lo carga al abrir
+  if (r.method === 'POST' && new URL(r.url).search.includes('compartido')) {
+    e.respondWith((async () => {
+      try {
+        const fd = await r.formData(); const f = fd.get('archivo');
+        if (f) { const c = await caches.open('dg-share'); await c.put('compartido', new Response(await f.text())); }
+      } catch (err) {}
+      return Response.redirect('./?recibido=1', 303);
+    })());
+    return;
+  }
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   // Letras de Google Fonts: se guardan para que la app se vea igual sin internet
