@@ -408,6 +408,8 @@ function renderPcost(){
 function rango(k){
   const t=today(),d=new Date(t+'T12:00'),dow=(d.getDay()+6)%7,mon=addDays(t,-dow),y=d.getFullYear(),m=d.getMonth();
   const iso=(yy,mm,dd)=>isoOf(new Date(yy,mm,dd,12));
+  if(k==='hoy')return [t,t];
+  if(k==='ayer')return [addDays(t,-1),addDays(t,-1)];
   if(k==='sem')return [mon,addDays(mon,6)];
   if(k==='sem_ant')return [addDays(mon,-7),addDays(mon,-1)];
   if(k==='mes')return [iso(y,m,1),iso(y,m+1,0)];
@@ -415,7 +417,7 @@ function rango(k){
   return [iso(y,m-1,1),iso(y,m,0)];
 }
 V.reportes=()=>{
-  const R=[['sem','Esta semana'],['sem_ant','Semana pasada'],['mes','Este mes'],['mes_ant','Mes pasado'],['todo','Desde el inicio']];
+  const R=[['hoy','Hoy'],['ayer','Ayer'],['sem','Esta semana'],['sem_ant','Semana pasada'],['mes','Este mes'],['mes_ant','Mes pasado'],['todo','Desde el inicio']];
   const [a,b]=rango(state.r);
   const O=live('pedidos').filter(o=>o.estado!=='cancelado'&&o.entrega>=a&&o.entrega<=b);
   let ventas=0,costo=0,cobr=0,cobUSD=0,cobCUP=0,cobrU=0;const P={};
@@ -424,7 +426,7 @@ V.reportes=()=>{
   const CC=live('compras').filter(c=>(c.fecha||'')>=a&&(c.fecha||'')<=b),gIns=CC.filter(c=>c.insumoId).reduce((s,c)=>s+compraCUP(c),0),gOtro=CC.filter(c=>!c.insumoId).reduce((s,c)=>s+compraCUP(c),0),gasto=gIns+gOtro,saldo=cobr-gasto,gastoU=CC.reduce((s,c)=>s+compraUSD(c),0),saldoU=cobrU-gastoU;
   const gan=ventas-costo;
   return `<div class="chips">${R.map(r=>`<button class="chip ${state.r===r[0]?'on':''}" data-a="rango" data-id="${r[0]}">${r[1]}</button>`).join('')}</div>
-  <p class="muted">${state.r==='todo'?'Todo el historial':fdate(a)+' – '+fdate(b)} · por día de entrega · ${O.length} pedidos</p>
+  <p class="muted">${state.r==='todo'?'Todo el historial':a===b?fdate(a):fdate(a)+' – '+fdate(b)} · por día de entrega · ${O.length} pedidos</p>
   <div class="card"><b>💰 Dinero que entró y salió</b><div class="row between" style="margin-top:6px"><span>Cobrado</span><b>${fmt(cobr)} CUP</b></div><div class="row between"><span>Gastado en insumos</span><span>${fmt(gIns)} CUP</span></div><div class="row between"><span>Otros gastos</span><span>${fmt(gOtro)} CUP</span></div><div class="row between" style="margin-top:6px"><span>${saldo>=0?'Recuperado y ganado':'Falta por recuperar'}</span><span class="big" style="color:${saldo>=0?'var(--ok)':'var(--bad)'}">${fmt(Math.abs(saldo))} CUP</span></div>${gasto?`<div class="muted r">Recuperado: ${fmt(Math.min(cobr/gasto*100,999),0)}% de lo gastado</div>`:''}
   <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><div class="row between"><span>En USD</span><b style="color:${saldoU>=0?'var(--ok)':'var(--bad)'}">${saldoU>=0?'+':'−'}${fmt(Math.abs(saldoU))} USD</b></div><div class="muted">Cobrado ${fmt(cobrU)} USD − gastado ${fmt(gastoU)} USD, cada movimiento con la tasa de su día.</div></div></div>
   <div class="card"><b>📈 Ganancia de lo vendido</b><div class="row between" style="margin-top:6px"><span>Ventas</span><b>${mB(ventas)}</b></div>
