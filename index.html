@@ -286,7 +286,7 @@ function openPedido(id,rapida){
   <div class="row" style="margin-top:8px"><button class="btn sec" style="flex:1" data-a="custom">+ Dulce personalizado</button><button class="btn sec" style="flex:1" data-a="insLine">+ Insumo o envase suelto</button></div>
   <div id="customBox"></div>
   <h3>En este pedido</h3><div id="lines"></div>
-  <div class="grid2"><div><label>Envío (+) o descuento (−)</label><input id="f_aj" inputmode="decimal"></div><div><label>Cobrado <b data-a="cobTodo" style="color:var(--brand)">· todo</b></label><input id="f_cob" inputmode="decimal"></div></div>
+  <div class="grid2"><div><label>Mensajería (+) o descuento (−)</label><input id="f_aj" inputmode="decimal"></div><div><label>Cobrado <b data-a="cobTodo" style="color:var(--brand)">· todo</b></label><input id="f_cob" inputmode="decimal"></div></div>
   <label>Propina (aparte del total)</label><input id="f_prop" inputmode="decimal" placeholder="0">
   <label>Tasa de este pedido (1 USD = ? CUP)</label><input id="f_tasa" inputmode="decimal">
   <div id="tot" class="card" style="margin-top:10px"></div>
@@ -526,10 +526,13 @@ V.reportes=()=>{
   const [a,b]=rango(state.r),U=B();
   const O=live('pedidos').filter(o=>o.estado!=='cancelado'&&o.entrega>=a&&o.entrega<=b);
   const aB=(v,m,t)=>conv(v,m,U,t);
-  let ventas=0,costo=0,cobrado=0,prop=0,cobUSD=0,cobCUP=0,nPed=0;const P={},deben=[],futuros=[];
+  let ventas=0,costo=0,cobrado=0,prop=0,cobUSD=0,cobCUP=0,nPed=0;const DS={dul:0,env:0,men:0,des:0,ant:0,nMen:0,nProp:0,nDes:0};const P={},deben=[],futuros=[];
   O.forEach(o=>{const t=o.tasa||T(),tot=orderTotal(o),c=Math.min(num(o.cobrado),tot);cobrado+=aB(c,o.moneda,t);prop+=aB(num(o.propina),o.moneda,t);if(o.moneda==='USD')cobUSD+=c;else cobCUP+=c;
     const f=tot-num(o.cobrado);if(f>0.009)(o.entrega<=today()||o.estado==='entregado'?deben:futuros).push({o,f});
-    if(esAnterior(o))return;nPed++;ventas+=orderTotalIn(o);costo+=orderCost(o);
+    if(num(o.propina))DS.nProp++;
+    if(esAnterior(o)){DS.ant+=aB(tot,o.moneda,t);return}nPed++;ventas+=orderTotalIn(o);costo+=orderCost(o);
+    {const aj=num(o.ajuste);if(aj>0){DS.men+=aB(aj,o.moneda,t);DS.nMen++}else if(aj<0){DS.des+=aB(-aj,o.moneda,t);DS.nDes++}
+     o.items.forEach(i=>{const v=aB(num(i.cantidad)*num(i.precio),o.moneda,t);if(i.insumo)DS.env+=v;else DS.dul+=v})}
     o.items.forEach(i=>{const k=i.nombre,q=num(i.cantidad);P[k]=P[k]||{q:0,v:0,c:0};P[k].q+=q;P[k].v+=aB(q*num(i.precio),o.moneda,t);P[k].c+=q*itemCost(i,U,t)})});
   const CC=live('compras').filter(c=>(c.fecha||'')>=a&&(c.fecha||'')<=b);
   const cB=c=>U==='USD'?compraUSD(c):compraCUP(c);
@@ -550,8 +553,19 @@ V.reportes=()=>{
   </div>
   <p class="muted help">"Vendido" es lo que valen los pedidos de este tiempo (por día de entrega). "Ganado" es lo vendido menos lo que costaron los insumos y un ${IND()}% de gastos indirectos. "Te deben" es lo que falta por cobrar de pedidos ya entregados; debajo, lo que falta cobrar de pedidos que todavía no se entregan.${O.some(esAnterior)?' "Ventas anteriores" no entra aquí; cuenta abajo como dinero que entró.':''}</p>
 
+  <div class="card"><h3 style="margin:0 0 8px">Desglose de lo vendido</h3>
+    <div class="row between"><span>🧁 Dulces</span><b>${m(DS.dul)}</b></div>
+    ${DS.env?`<div class="row between"><span>📦 Envases cobrados aparte</span><b>${m(DS.env)}</b></div>`:''}
+    <div class="row between"><span>🛵 Mensajería <span class="muted">(${DS.nMen} ${DS.nMen===1?'pedido':'pedidos'})</span></span><b>${m(DS.men)}</b></div>
+    ${DS.des?`<div class="row between"><span>🏷️ Descuentos <span class="muted">(${DS.nDes})</span></span><b style="color:var(--bad)">−${m(DS.des)}</b></div>`:''}
+    <div class="row between bal" style="font-size:15px"><span>Total vendido</span><b style="font-size:18px">${m(ventas)}</b></div>
+    <div class="row between" style="margin-top:8px"><span>💝 Propinas <span class="muted">(${DS.nProp})</span></span><b>${m(prop)}</b></div>
+    ${DS.ant?`<div class="row between"><span>🗂️ Ventas anteriores</span><b>${m(DS.ant)}</b></div>`:''}
+    <p class="muted help">Lo vendido separado por partes, en pedidos de este tiempo. Mensajería es lo que pusiste con + en "Mensajería o descuento" de cada pedido, y descuentos lo que pusiste con −. Las propinas y las ventas anteriores van aparte porque no son ventas de dulces. Si la mensajería se la queda quien lleva el pedido, ten en cuenta que está sumada en lo vendido.</p>
+  </div>
+
   <div class="card"><h3 style="margin:0 0 8px">Dinero que entró y salió</h3>
-    <div class="row between"><span>➕ Entró (cobrado${prop?' y propinas':''})</span><b style="color:var(--ok)">${m(entro)}</b></div>
+    <div class="row between"><span>➕ Entró</span><b style="color:var(--ok)">${m(entro)}</b></div>
     ${prop?`<div class="row between muted"><span>&nbsp;&nbsp;&nbsp;de eso, propinas</span><span>${m(prop)}</span></div>`:''}
     <div class="row between" style="margin-top:4px"><span>➖ Salió (gastos)</span><b style="color:var(--bad)">${m(gasto)}</b></div>
     <div class="row between muted"><span>&nbsp;&nbsp;&nbsp;insumos ${m(gIns)} · otros ${m(gOtro)}</span></div>
@@ -560,7 +574,7 @@ V.reportes=()=>{
     <p class="muted help">Lo que entró es el dinero cobrado de los pedidos de este tiempo. Lo que salió son las compras y gastos registrados con fecha en este tiempo, aunque los insumos todavía estén en la despensa. Todo pasado a ${U} con la tasa del día de cada movimiento. Cobrado por moneda: ${fmt(cobUSD)} USD y ${fmt(cobCUP)} CUP.</p>
   </div>
 
-  ${topP.length?`<h3>Qué deja más ganancia</h3><div class="card">${(rowP=>topP.slice(0,6).map(rowP).join('')+(topP.length>6?`<details><summary class="muted" style="padding:8px 0">Ver los otros ${topP.length-6}</summary>${topP.slice(6).map(rowP).join('')}</details>`:''))(([n,x])=>{const g=x.v-x.c;return `<div class="pr"><div class="row between"><span>${esc(n)} <span class="muted">× ${fmt(x.q)}</span></span><b>${m(g)}</b></div><div class="bar sm"><i style="width:${Math.max(0,g/maxG*100)}%;${g<0?'background:var(--bad)':''}"></i></div></div>`})}<p class="muted help">Ganancia de cada dulce en este tiempo: lo que se vendió menos lo que costó hacerlo. Al lado del nombre, cuántos se vendieron.</p></div>`:''}
+  ${topP.length?`<h3>Qué deja más ganancia</h3><div class="card">${(rowP=>topP.slice(0,6).map(rowP).join('')+(topP.length>6?`<details><summary class="muted" style="padding:8px 0">Ver los otros ${topP.length-6}</summary>${topP.slice(6).map(rowP).join('')}</details>`:''))(([n,x])=>{const g=x.v-x.c;return `<div class="pr" data-a="verDulce" data-id="${esc(n)}"><div class="row between"><span>${esc(n)} <span class="muted">× ${fmt(x.q)}</span></span><b>${m(g)}</b></div><div class="bar sm"><i style="width:${Math.max(0,g/maxG*100)}%;${g<0?'background:var(--bad)':''}"></i></div></div>`})}<p class="muted help">Ganancia de cada dulce en este tiempo: lo que se vendió menos lo que costó hacerlo. Al lado del nombre, cuántos se vendieron. Toca uno para ver en qué pedidos fue.</p></div>`:''}
 
   ${deben.length?`<h3>Quién debe</h3><div class="card"><table>${deben.sort((x,y)=>(x.o.entrega||'').localeCompare(y.o.entrega||'')).map(({o,f})=>`<tr data-a="editPedido" data-id="${o.id}"><td>${esc(o.cliente)}<div class="muted">${fdate(o.entrega)}</div></td><td class="r"><b style="color:var(--bad)">${fmtM(f,o.moneda)} ${o.moneda}</b></td></tr>`).join('')}</table></div>`:''}
 
@@ -629,7 +643,7 @@ function resumen(o,neg=true){const fm=v=>M==='USD'?(Math.round(v*100)/100).toLoc
     `📅 ${b}Entrega:${b} ${fLarga(o.entrega)}${o.hora?', '+o.hora:''}`,
     o.tipo==='recoge'?`🏠 ${b}Lo recoges tú${b}`:`📍 ${b}A domicilio${b}${o.dir?': '+o.dir:''}`,
     L,`${b}Tu pedido:${b}`,items,
-    aj?`${aj>0?'Envío':'Descuento'}: ${aj>0?'+':'−'}${fm(Math.abs(aj))} ${M}`:'',
+    aj?`${aj>0?'Mensajería':'Descuento'}: ${aj>0?'+':'−'}${fm(Math.abs(aj))} ${M}`:'',
     L,`💰 ${b}TOTAL: ${fm(t)} ${M}${b}`,pago,
     o.notas?`📝 Nota: ${o.notas}`:'','','¡Gracias por tu pedido! 🧁'].filter((x,k,a)=>x!==''||k===a.length-2).join('\n')}
 /* texto para el calendario (uso interno) */
@@ -671,6 +685,8 @@ const A={
   newPedido:()=>openPedido(),
   ventaRapida:()=>openPedido(null,true),
   editPedido:id=>openPedido(id),
+  verDulce:n=>{const [a,b]=rango(state.r);const L=live('pedidos').filter(o=>o.estado!=='cancelado'&&!esAnterior(o)&&o.entrega>=a&&o.entrega<=b&&o.items.some(i=>i.nombre===n)).sort((x,y)=>(y.entrega||'').localeCompare(x.entrega||''));
+    sheet(`<h2>${esc(n)}</h2><p class="muted">Pedidos donde va, en el tiempo elegido en Reportes. Toca uno para abrirlo.</p><div class="card"><table>${L.map(o=>{const it=o.items.filter(i=>i.nombre===n),q=it.reduce((s,i)=>s+num(i.cantidad),0),v=it.reduce((s,i)=>s+num(i.cantidad)*num(i.precio),0);return `<tr data-a="editPedido" data-id="${o.id}"><td>${esc(o.cliente)}<div class="muted">${fdate(o.entrega)}${o.rapida?' · venta rápida':''}</div></td><td class="r">× ${fmt(q)}<div class="muted">${v?fmtM(v,o.moneda)+' '+o.moneda:'sin cobrar'}</div></td></tr>`}).join('')}</table></div><button class="btn sec block" style="margin-top:12px" data-a="close">Cerrar</button>`)},
   addProd:id=>{setQty(id,pQty(id)+1);syncPgrid()},
   subProd:id=>{setQty(id,pQty(id)-1);syncPgrid()},
   delLine:i=>{D.items.splice(+i,1);syncPgrid();renderLines()},
