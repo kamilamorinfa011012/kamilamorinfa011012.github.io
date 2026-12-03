@@ -287,13 +287,14 @@ function openPedido(id,rapida){
   <div id="customBox"></div>
   <h3>En este pedido</h3><div id="lines"></div>
   <div class="grid2"><div><label>Mensajería (+) o descuento (−)</label><input id="f_aj" inputmode="decimal"></div><div><label>Cobrado <b data-a="cobTodo" style="color:var(--brand)">· todo</b></label><input id="f_cob" inputmode="decimal"></div></div>
+  <label>¿Quién lleva el pedido?</label><select id="f_quien"><option value="">Nosotros (la mensajería es del negocio)</option><option value="mensajero">Un mensajero (la mensajería es para él)</option></select>
   <label>Propina (aparte del total)</label><input id="f_prop" inputmode="decimal" placeholder="0">
   <label>Tasa de este pedido (1 USD = ? CUP)</label><input id="f_tasa" inputmode="decimal">
   <div id="tot" class="card" style="margin-top:10px"></div>
   <label>Notas</label><textarea id="f_not" rows="2"></textarea>
   ${id?`<div class="row" style="margin-top:12px">${o.estado!=='cancelado'?`<button class="btn bad sm" data-a="cancelPedido" data-id="${id}">Cancelar pedido</button>`:''}<button class="btn bad sm" data-a="delPedido" data-id="${id}">Eliminar</button></div>`:''}
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="savePedido">${R?'Registrar venta':'Guardar'}</button></div>`);
-  setv('f_cli',o.cliente);setv('f_tel',o.tel);setv('f_mon',o.moneda);setv('f_ent',o.entrega);setv('f_hora',o.hora);setv('f_tipo',o.tipo||'domicilio');setv('f_dir',o.dir);setv('f_aj',o.ajuste||'');setv('f_cob',o.cobrado||'');setv('f_prop',o.propina||'');setv('f_not',o.notas);setv('f_tasa',o.tasa||T()||'');
+  setv('f_cli',o.cliente);setv('f_tel',o.tel);setv('f_mon',o.moneda);setv('f_ent',o.entrega);setv('f_hora',o.hora);setv('f_tipo',o.tipo||'domicilio');setv('f_dir',o.dir);setv('f_aj',o.ajuste||'');setv('f_cob',o.cobrado||'');setv('f_prop',o.propina||'');setv('f_quien',o.mensajero?'mensajero':'');setv('f_not',o.notas);setv('f_tasa',o.tasa||T()||'');
   renderPgrid();renderLines();cliMatch();
 }
 function renderPgrid(){
@@ -312,12 +313,12 @@ function renderLines(){
 }
 function renderTot(){
   if(!$('#tot'))return;
-  D.ajuste=num(val('f_aj'));if($('#f_tasa'))D.tasa=num(val('f_tasa'));
+  D.ajuste=num(val('f_aj'));if($('#f_tasa'))D.tasa=num(val('f_tasa'));if($('#f_quien'))D.mensajero=val('f_quien')==='mensajero';
   const t=orderTotal(D),tasa=D.tasa||T(),tc=conv(t,D.moneda,B(),tasa),c=orderCost({...D,tasa});
   const other=D.moneda==='USD'?(tasa?`${fmt(tc)} CUP`:''):(tasa?`${fmt(t/tasa)} USD`:'');
   $('#tot').innerHTML=`<div class="row between"><span>Total</span><span class="big">${fmt(t)} ${D.moneda}</span></div>${other?`<div class="muted r">≈ ${other}</div>`:''}
   <div class="row between muted" style="margin-top:6px"><span>Costo de insumos</span><span>${fmt(c)} ${B()}</span></div>
-  <div class="row between"><span>Ganancia estimada</span><b>${fmt(tc-c)} ${B()}</b></div>`;
+  ${(()=>{const ex=D.mensajero&&num(D.ajuste)>0?conv(num(D.ajuste),D.moneda,B(),tasa):0;return `${ex?`<div class="row between muted"><span>Mensajería para el mensajero</span><span>−${fmt(ex)} ${B()}</span></div>`:''}<div class="row between"><span>Ganancia estimada</span><b>${fmt(tc-ex-c)} ${B()}</b></div>`})()}`;
 }
 function openCustom(){
   $('#customBox').innerHTML=`<div class="card" style="margin-top:8px"><label>Qué es</label><input id="c_nom" placeholder="Ej: Tres leches grande, 2 pisos">
@@ -526,12 +527,12 @@ V.reportes=()=>{
   const [a,b]=rango(state.r),U=B();
   const O=live('pedidos').filter(o=>o.estado!=='cancelado'&&o.entrega>=a&&o.entrega<=b);
   const aB=(v,m,t)=>conv(v,m,U,t);
-  let ventas=0,costo=0,cobrado=0,prop=0,cobUSD=0,cobCUP=0,nPed=0;const DS={dul:0,env:0,men:0,des:0,ant:0,nMen:0,nProp:0,nDes:0};const P={},deben=[],futuros=[];
-  O.forEach(o=>{const t=o.tasa||T(),tot=orderTotal(o),c=Math.min(num(o.cobrado),tot);cobrado+=aB(c,o.moneda,t);prop+=aB(num(o.propina),o.moneda,t);if(o.moneda==='USD')cobUSD+=c;else cobCUP+=c;
+  let ventas=0,costo=0,cobrado=0,prop=0,cobUSD=0,cobCUP=0,nPed=0;const DS={dul:0,env:0,men:0,des:0,ant:0,nMen:0,nProp:0,nDes:0,ext:0,nExt:0};const P={},deben=[],futuros=[];
+  O.forEach(o=>{const t=o.tasa||T(),tot=orderTotal(o),c=Math.min(num(o.cobrado),tot),ext=o.mensajero&&num(o.ajuste)>0?num(o.ajuste):0;cobrado+=aB(Math.max(0,c-ext),o.moneda,t);prop+=aB(num(o.propina),o.moneda,t);if(o.moneda==='USD')cobUSD+=c;else cobCUP+=c;
     const f=tot-num(o.cobrado);if(f>0.009)(o.entrega<=today()||o.estado==='entregado'?deben:futuros).push({o,f});
     if(num(o.propina))DS.nProp++;
-    if(esAnterior(o)){DS.ant+=aB(tot,o.moneda,t);return}nPed++;ventas+=orderTotalIn(o);costo+=orderCost(o);
-    {const aj=num(o.ajuste);if(aj>0){DS.men+=aB(aj,o.moneda,t);DS.nMen++}else if(aj<0){DS.des+=aB(-aj,o.moneda,t);DS.nDes++}
+    if(esAnterior(o)){DS.ant+=aB(tot,o.moneda,t);return}nPed++;ventas+=orderTotalIn(o)-aB(ext,o.moneda,t);costo+=orderCost(o);
+    {const aj=num(o.ajuste);if(ext){DS.ext+=aB(ext,o.moneda,t);DS.nExt++}else if(aj>0){DS.men+=aB(aj,o.moneda,t);DS.nMen++}else if(aj<0){DS.des+=aB(-aj,o.moneda,t);DS.nDes++}
      o.items.forEach(i=>{const v=aB(num(i.cantidad)*num(i.precio),o.moneda,t);if(i.insumo)DS.env+=v;else DS.dul+=v})}
     o.items.forEach(i=>{const k=i.nombre,q=num(i.cantidad);P[k]=P[k]||{q:0,v:0,c:0};P[k].q+=q;P[k].v+=aB(q*num(i.precio),o.moneda,t);P[k].c+=q*itemCost(i,U,t)})});
   const CC=live('compras').filter(c=>(c.fecha||'')>=a&&(c.fecha||'')<=b);
@@ -556,12 +557,13 @@ V.reportes=()=>{
   <div class="card"><h3 style="margin:0 0 8px">Desglose de lo vendido</h3>
     <div class="row between"><span>🧁 Dulces</span><b>${m(DS.dul)}</b></div>
     ${DS.env?`<div class="row between"><span>📦 Envases cobrados aparte</span><b>${m(DS.env)}</b></div>`:''}
-    <div class="row between"><span>🛵 Mensajería <span class="muted">(${DS.nMen} ${DS.nMen===1?'pedido':'pedidos'})</span></span><b>${m(DS.men)}</b></div>
+    <div class="row between"><span>🛵 Mensajería hecha por nosotros <span class="muted">(${DS.nMen})</span></span><b>${m(DS.men)}</b></div>
     ${DS.des?`<div class="row between"><span>🏷️ Descuentos <span class="muted">(${DS.nDes})</span></span><b style="color:var(--bad)">−${m(DS.des)}</b></div>`:''}
     <div class="row between bal" style="font-size:15px"><span>Total vendido</span><b style="font-size:18px">${m(ventas)}</b></div>
+    ${DS.ext?`<div class="row between muted" style="margin-top:8px"><span>🛵 Mensajería para el mensajero (${DS.nExt})</span><span>${m(DS.ext)}</span></div>`:''}
     <div class="row between" style="margin-top:8px"><span>💝 Propinas <span class="muted">(${DS.nProp})</span></span><b>${m(prop)}</b></div>
     ${DS.ant?`<div class="row between"><span>🗂️ Ventas anteriores</span><b>${m(DS.ant)}</b></div>`:''}
-    <p class="muted help">Lo vendido separado por partes, en pedidos de este tiempo. Mensajería es lo que pusiste con + en "Mensajería o descuento" de cada pedido, y descuentos lo que pusiste con −. Las propinas y las ventas anteriores van aparte porque no son ventas de dulces. Si la mensajería se la queda quien lleva el pedido, ten en cuenta que está sumada en lo vendido.</p>
+    <p class="muted help">Lo vendido separado por partes, en pedidos de este tiempo. Mensajería es lo que pusiste con + en "Mensajería o descuento" de cada pedido, y descuentos lo que pusiste con −. Las propinas y las ventas anteriores van aparte porque no son ventas de dulces. Cuando el pedido lo lleva un mensajero, esa mensajería la paga el cliente pero es para el mensajero: sale aparte y no cuenta como vendido, ni ganancia, ni dinero que entró.</p>
   </div>
 
   <div class="card"><h3 style="margin:0 0 8px">Dinero que entró y salió</h3>
@@ -609,9 +611,11 @@ function exportar(){
   const name=`dulcegustito-${(DB.deviceName||'datos').replace(/[^\wáéíóúñ]+/gi,'')}-${today()}.json`;
   const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
   const done=()=>{DB.lastExport=Date.now();save();render()};
-  let file=null;try{file=new File([blob],name,{type:'application/json'})}catch(e){}
-  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Datos Dulce Gustito'}).then(done).catch(e=>{if(e&&e.name!=='AbortError'){download(blob,name);done()}})}
-  else{download(blob,name);done();toast('Archivo guardado en Descargas. Envíalo por WhatsApp.')}
+  // Chrome en Android no deja compartir archivos .json; como .txt sí se puede (el bot y la app lo leen igual)
+  let file=null;const ok=f=>{try{return navigator.canShare&&navigator.canShare({files:[f]})}catch(e){return false}};
+  try{const f=new File([blob],name,{type:'application/json'});if(ok(f))file=f;else{const t=new File([JSON.stringify(data)],name.replace(/\.json$/,'.txt'),{type:'text/plain'});if(ok(t))file=t}}catch(e){}
+  if(file){navigator.share({files:[file],title:'Datos Dulce Gustito'}).then(done).catch(e=>{if(e&&e.name!=='AbortError'){download(blob,name);done()}})}
+  else{download(blob,name);done();toast('Archivo guardado en Descargas. Envíalo al grupo de Telegram.')}
 }
 function merge(d){
   let n=0;
@@ -638,14 +642,14 @@ const fLarga=iso=>iso?new Date(iso+'T12:00').toLocaleDateString('es',{weekday:'l
 function resumen(o,neg=true){const fm=v=>M==='USD'?(Math.round(v*100)/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}):fmt(v,0);const t=orderTotal(o),c=num(o.cobrado),b=neg?'*':'',M=o.moneda,L='━━━━━━━━━━';
   const items=o.items.map(i=>{const q=num(i.cantidad),pr=num(i.precio);return `• ${fmt(q)} × ${i.nombre} – ${fm(q*pr)} ${M}${q>1&&pr?` _(${fm(pr)} c/u)_`.replace(/_/g,neg?'_':''):''}`}).join('\n');
   const aj=num(o.ajuste);
-  const pago=t<=0?'':c>=t-0.001?'✅ Pagado':c>0?`Pagado: ${fm(c)} ${M}\n${b}Falta por pagar: ${fm(t-c)} ${M}${b}`:`${b}A pagar: ${fm(t)} ${M}${b}`;
-  return [`🧁 ${b}DULCE GUSTITO${b}`,`${b}Pedido de ${o.cliente}${b}`,L,
-    `📅 ${b}Entrega:${b} ${fLarga(o.entrega)}${o.hora?', '+o.hora:''}`,
-    o.tipo==='recoge'?`🏠 ${b}Lo recoges tú${b}`:`📍 ${b}A domicilio${b}${o.dir?': '+o.dir:''}`,
-    L,`${b}Tu pedido:${b}`,items,
-    aj?`${aj>0?'Mensajería':'Descuento'}: ${aj>0?'+':'−'}${fm(Math.abs(aj))} ${M}`:'',
+  const pago=t<=0?'':c>=t-0.001?'✅ Pagado en su totalidad':c>0?`Abonado: ${fm(c)} ${M}\n${b}Pendiente de pago: ${fm(t-c)} ${M}${b}`:`${b}Importe a pagar: ${fm(t)} ${M}${b}`;
+  return [`🧁 ${b}DULCE GUSTITO${b}`,`${b}Resumen del pedido de ${o.cliente}${b}`,L,
+    `📅 ${b}Fecha de entrega:${b} ${fLarga(o.entrega)}${o.hora?', '+o.hora:''}`,
+    o.tipo==='recoge'?`🏠 ${b}Modalidad:${b} recogida por el cliente`:`📍 ${b}Modalidad:${b} entrega a domicilio${o.dir?`\n${b}Dirección:${b} ${o.dir}`:''}`,
+    L,`${b}Detalle del pedido:${b}`,items,
+    aj?`${aj>0?'Servicio de mensajería':'Descuento'}: ${aj>0?'+':'−'}${fm(Math.abs(aj))} ${M}`:'',
     L,`💰 ${b}TOTAL: ${fm(t)} ${M}${b}`,pago,
-    o.notas?`📝 Nota: ${o.notas}`:'','','¡Gracias por tu pedido! 🧁'].filter((x,k,a)=>x!==''||k===a.length-2).join('\n')}
+    o.notas?`📝 Observaciones: ${o.notas}`:'','','Muchas gracias por confiar en Dulce Gustito. 🧁'].filter((x,k,a)=>x!==''||k===a.length-2).join('\n')}
 /* texto para el calendario (uso interno) */
 function resumenInterno(o){const t=orderTotal(o),c=num(o.cobrado);return `${o.cliente}${o.tel?' · '+o.tel:''}\n${o.tipo==='recoge'?'Lo recogen':'A domicilio'}${o.dir?': '+o.dir:''}\n${o.items.map(i=>fmt(num(i.cantidad))+'× '+i.nombre).join('\n')}\nTotal ${fmt(t)} ${o.moneda}${c<t-0.001?' · falta cobrar '+fmt(t-c):' · pagado'}${o.notas?'\nNota: '+o.notas:''}`}
 function calURL(title,details,loc,fecha,hora,mins){
@@ -700,7 +704,7 @@ const A={
     D.items.push({productoId:null,custom:true,nombre:nom,cantidad:num(val('c_can'))||1,precio:num(val('c_pre')),costo:man>0?man:base?fac*costoProducto(base).cost:0,costoMon:B(),receta:base?base.receta.map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)*fac/rinde(base)})):[]});
     $('#customBox').innerHTML='';renderLines();renderPgrid()},
   cobTodo:()=>{setv('f_cob',r2(orderTotal(D)))},
-  savePedido:()=>{delete D._tipoTocado;D.cliente=val('f_cli').trim();D.tel=val('f_tel').trim();D.entrega=val('f_ent');D.hora=val('f_hora');D.tipo=val('f_tipo');D.dir=val('f_dir').trim();D.ajuste=num(val('f_aj'));D.cobrado=num(val('f_cob'));D.propina=num(val('f_prop'));D.notas=val('f_not').trim();D.items=D.items.filter(i=>num(i.cantidad)>0);if(D.rapida&&!D.updatedAt){D.estado='entregado';if(!D.cliente)D.cliente='Venta directa';}
+  savePedido:()=>{delete D._tipoTocado;D.cliente=val('f_cli').trim();D.tel=val('f_tel').trim();D.entrega=val('f_ent');D.hora=val('f_hora');D.tipo=val('f_tipo');D.dir=val('f_dir').trim();D.ajuste=num(val('f_aj'));D.cobrado=num(val('f_cob'));D.propina=num(val('f_prop'));D.mensajero=val('f_quien')==='mensajero';D.notas=val('f_not').trim();D.items=D.items.filter(i=>num(i.cantidad)>0);if(D.rapida&&!D.updatedAt){D.estado='entregado';if(!D.cliente)D.cliente='Venta directa';}
     if(!D.cliente)return toast('Falta el nombre del cliente');if(!D.items.length)return toast('Añade al menos un dulce');D.tasa=num(val('f_tasa'))||T();if(D.rapida&&!D.updatedAt&&!num(D.cobrado))D.cobrado=r2(orderTotal(D));const nuevo=!D.updatedAt,esR=!!D.rapida,D0=put('pedidos',D);closeSheet();toast(esR&&nuevo?'Venta registrada':'Pedido guardado');if(nuevo){state.v='pedidos';if(state.f==='hoy'||state.f==='cobrar')state.f='proximos'}render();if(nuevo&&!esR)avisarGrupo(D0)},
   cancelPedido:id=>{if(!confirm('¿Cancelar este pedido? No contará en ventas ni gastará insumos.'))return;const o=byId('pedidos',id);o.estado='cancelado';put('pedidos',o);closeSheet();render()},
   delPedido:id=>{if(!confirm('¿Eliminar este pedido para siempre?'))return;remove('pedidos',id);closeSheet();render()},
@@ -777,7 +781,7 @@ function onEdit(e){
   if(t.dataset.pi!==undefined){const r=D.receta[+t.dataset.pi];if(t.dataset.f==='insumoId'){r.insumoId=t.value;if(e.type==='change')renderPrepRec()}else{r.cantidad=t.value;renderRcost()}return}
   if(t.dataset.ri!==undefined){const r=D.receta[+t.dataset.ri];if(t.dataset.f==='insumoId'){r.insumoId=t.value;if(e.type==='change')renderRec()}else{r.cantidad=t.value;renderPcost()}return}
   if(t.id==='f_tasa'&&e.type==='change'&&D.items.length){D.items.forEach(i=>{const p=i.productoId&&!i.custom&&byId('productos',i.productoId);if(p&&p.moneda!==D.moneda)i.precio=priceIn(p,D.moneda,tasaD())});renderLines();renderPgrid()}
-  if(t.id==='f_aj'||t.id==='f_tasa')renderTot();
+  if(t.id==='f_aj'||t.id==='f_tasa'||t.id==='f_quien')renderTot();
   if(t.id==='p_pre'||t.id==='p_mon'||t.id==='p_rin')renderPcost();
   if(t.id==='r_rin'||t.id==='r_uni')renderRcost();
   if(t.id==='f_mon'&&e.type==='change'){const old=D.moneda,nw=t.value,ta=D.tasa||T();if(old!==nw){if(ta)D.items.forEach(i=>i.precio=r2(fromCUP(toCUP(num(i.precio),old,ta),nw,ta)));else if(D.items.length)toast('Sin tasa: revisa los precios a mano');D.moneda=nw;renderLines();renderPgrid()}}
