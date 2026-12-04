@@ -251,6 +251,7 @@ V.pedidos=()=>{
     if(o.entrega!==last){last=o.entrega;const atras=o.entrega&&o.entrega<t&&(o.estado==='pendiente'||o.estado==='listo');h+=`<div class="datehead">${fdate(o.entrega)}${o.entrega===t?' · HOY':''}${atras?' <span class="tag t-bad">Atrasado</span>':''}</div>`}
     const e=ESTADOS[o.estado],p=pago(o);
     const next=o.estado==='pendiente'?['listo','Marcar listo']:o.estado==='listo'?['entregado','Marcar entregado']:null;
+    const back=o.rapida?null:o.estado==='entregado'?['listo','↩ No se entregó']:o.estado==='listo'?['pendiente','↩ No está listo']:o.estado==='cancelado'?['pendiente','↩ Reactivar']:null;
     const pc=p[1]==='t-ent'?'var(--ok)':p[1]==='t-bad'?'var(--bad)':'var(--warn)';
     h+=`<div class="card ord"><div class="row between"><b style="font-size:17px;font-weight:800">${esc(o.cliente)}</b><span class="tag ${o.rapida?'t-ent':e[1]}">${o.rapida?'Venta rápida':e[0]}</span></div>
     ${o.rapida?'':`<div class="muted" style="margin-top:6px">${o.hora?esc(o.hora)+' · ':''}${o.tipo==='recoge'?'Lo recogen':'A domicilio'}${o.dir?' · '+esc(o.dir):''}${o.tel?' · '+esc(o.tel):''}</div>`}
@@ -259,6 +260,8 @@ V.pedidos=()=>{
     <div class="tot"><b>${fmt(orderTotal(o))} ${o.moneda}${num(o.propina)?`<span class="muted" style="font-size:13px;font-weight:700"> + ${fmt(num(o.propina))} propina</span>`:''}</b><span style="font-size:13px;font-weight:800;color:${pc}">${p[0]}</span></div>
     <div class="acts">${next?`<button class="btn sm" data-a="estado" data-id="${o.id}" data-e="${next[0]}">${next[1]}</button>`:''}
     ${p[0]!=='Cobrado'&&o.estado!=='cancelado'?`<button class="btn sm sec" data-a="cobrar" data-id="${o.id}">Cobrado todo</button>`:''}
+    ${num(o.cobrado)>0?`<button class="btn sm sec" data-a="descobrar" data-id="${o.id}">↩ Quitar cobro</button>`:''}
+    ${back?`<button class="btn sm sec" data-a="estado" data-id="${o.id}" data-e="${back[0]}">${back[1]}</button>`:''}
     <button class="btn sm sec" data-a="editPedido" data-id="${o.id}">Editar</button>
     <button class="btn sm sec" data-a="copiar" data-id="${o.id}">Copiar</button>
     ${o.estado!=='cancelado'&&o.estado!=='entregado'?`<button class="btn sm sec" data-a="cal" data-id="${o.id}">${o.enCal?'Calendario ✓':'Calendario'}</button>`:''}</div></div>`;
@@ -288,13 +291,14 @@ function openPedido(id,rapida){
   <h3>En este pedido</h3><div id="lines"></div>
   <div class="grid2"><div><label>Mensajería (+) o descuento (−)</label><input id="f_aj" inputmode="decimal"></div><div><label>Cobrado <b data-a="cobTodo" style="color:var(--brand)">· todo</b></label><input id="f_cob" inputmode="decimal"></div></div>
   <label>¿Quién lleva el pedido?</label><select id="f_quien"><option value="">Nosotros (la mensajería es del negocio)</option><option value="mensajero">Un mensajero (la mensajería es para él)</option></select>
+  <div id="estBox"><label>Estado del pedido</label><select id="f_est"><option value="pendiente">Pendiente</option><option value="listo">Listo</option><option value="entregado">Entregado</option><option value="cancelado">Cancelado</option></select></div>
   <label>Propina (aparte del total)</label><input id="f_prop" inputmode="decimal" placeholder="0">
   <label>Tasa de este pedido (1 USD = ? CUP)</label><input id="f_tasa" inputmode="decimal">
   <div id="tot" class="card" style="margin-top:10px"></div>
   <label>Notas</label><textarea id="f_not" rows="2"></textarea>
   ${id?`<div class="row" style="margin-top:12px">${o.estado!=='cancelado'?`<button class="btn bad sm" data-a="cancelPedido" data-id="${id}">Cancelar pedido</button>`:''}<button class="btn bad sm" data-a="delPedido" data-id="${id}">Eliminar</button></div>`:''}
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="savePedido">${R?'Registrar venta':'Guardar'}</button></div>`);
-  setv('f_cli',o.cliente);setv('f_tel',o.tel);setv('f_mon',o.moneda);setv('f_ent',o.entrega);setv('f_hora',o.hora);setv('f_tipo',o.tipo||'domicilio');setv('f_dir',o.dir);setv('f_aj',o.ajuste||'');setv('f_cob',o.cobrado||'');setv('f_prop',o.propina||'');setv('f_quien',o.mensajero?'mensajero':'');setv('f_not',o.notas);setv('f_tasa',o.tasa||T()||'');
+  setv('f_cli',o.cliente);setv('f_tel',o.tel);setv('f_mon',o.moneda);setv('f_ent',o.entrega);setv('f_hora',o.hora);setv('f_tipo',o.tipo||'domicilio');setv('f_dir',o.dir);setv('f_aj',o.ajuste||'');setv('f_cob',o.cobrado||'');setv('f_prop',o.propina||'');setv('f_est',o.estado||'pendiente');if(!id||o.rapida)$('#estBox').style.display='none';setv('f_quien',o.mensajero?'mensajero':'');setv('f_not',o.notas);setv('f_tasa',o.tasa||T()||'');
   renderPgrid();renderLines();cliMatch();
 }
 function renderPgrid(){
@@ -704,11 +708,12 @@ const A={
     D.items.push({productoId:null,custom:true,nombre:nom,cantidad:num(val('c_can'))||1,precio:num(val('c_pre')),costo:man>0?man:base?fac*costoProducto(base).cost:0,costoMon:B(),receta:base?base.receta.map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)*fac/rinde(base)})):[]});
     $('#customBox').innerHTML='';renderLines();renderPgrid()},
   cobTodo:()=>{setv('f_cob',r2(orderTotal(D)))},
-  savePedido:()=>{delete D._tipoTocado;D.cliente=val('f_cli').trim();D.tel=val('f_tel').trim();D.entrega=val('f_ent');D.hora=val('f_hora');D.tipo=val('f_tipo');D.dir=val('f_dir').trim();D.ajuste=num(val('f_aj'));D.cobrado=num(val('f_cob'));D.propina=num(val('f_prop'));D.mensajero=val('f_quien')==='mensajero';D.notas=val('f_not').trim();D.items=D.items.filter(i=>num(i.cantidad)>0);if(D.rapida&&!D.updatedAt){D.estado='entregado';if(!D.cliente)D.cliente='Venta directa';}
+  savePedido:()=>{delete D._tipoTocado;D.cliente=val('f_cli').trim();D.tel=val('f_tel').trim();D.entrega=val('f_ent');D.hora=val('f_hora');D.tipo=val('f_tipo');D.dir=val('f_dir').trim();D.ajuste=num(val('f_aj'));D.cobrado=num(val('f_cob'));D.propina=num(val('f_prop'));if(D.updatedAt&&!D.rapida&&val('f_est'))D.estado=val('f_est');D.mensajero=val('f_quien')==='mensajero';D.notas=val('f_not').trim();D.items=D.items.filter(i=>num(i.cantidad)>0);if(D.rapida&&!D.updatedAt){D.estado='entregado';if(!D.cliente)D.cliente='Venta directa';}
     if(!D.cliente)return toast('Falta el nombre del cliente');if(!D.items.length)return toast('Añade al menos un dulce');D.tasa=num(val('f_tasa'))||T();if(D.rapida&&!D.updatedAt&&!num(D.cobrado))D.cobrado=r2(orderTotal(D));const nuevo=!D.updatedAt,esR=!!D.rapida,D0=put('pedidos',D);closeSheet();toast(esR&&nuevo?'Venta registrada':'Pedido guardado');if(nuevo){state.v='pedidos';if(state.f==='hoy'||state.f==='cobrar')state.f='proximos'}render();if(nuevo&&!esR)avisarGrupo(D0)},
   cancelPedido:id=>{if(!confirm('¿Cancelar este pedido? No contará en ventas ni gastará insumos.'))return;const o=byId('pedidos',id);o.estado='cancelado';put('pedidos',o);closeSheet();render()},
   delPedido:id=>{if(!confirm('¿Eliminar este pedido para siempre?'))return;remove('pedidos',id);closeSheet();render()},
   estado:(id,b)=>{const o=byId('pedidos',id);o.estado=b.dataset.e;put('pedidos',o);render();toast(ESTADOS[o.estado][0])},
+  descobrar:id=>{const o=byId('pedidos',id);if(!confirm(`¿Quitar el cobro de ${o.cliente}? Quedará como no cobrado (0 ${o.moneda}).`))return;o.cobrado=0;put('pedidos',o);render();toast('Cobro quitado')},
   cobrar:id=>{const o=byId('pedidos',id);o.cobrado=r2(orderTotal(o));put('pedidos',o);render();toast('Marcado como cobrado')},
   copiar:id=>copyText(resumen(byId('pedidos',id))),
   cal:id=>{const o=byId('pedidos',id);if(!o.entrega)return toast('El pedido no tiene día de entrega');
