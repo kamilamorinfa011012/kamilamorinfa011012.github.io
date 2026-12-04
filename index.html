@@ -589,6 +589,7 @@ V.reportes=()=>{
 };
 
 /* ----- Ajustes ----- */
+const APP_VER='4 dic 2026 · 19:00';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -605,7 +606,8 @@ V.ajustes=()=>{
   <p class="muted">Último envío: ${DB.lastExport?new Date(DB.lastExport).toLocaleString('es'):'nunca'}. Ese mismo archivo sirve de copia de seguridad.</p></div>
   <div class="card"><b>Este teléfono</b><label>Nombre (aparece en el archivo que envías)</label><input id="s_dev" value="${esc(DB.deviceName||'')}" placeholder="Ej: Kamila"><button class="btn sec block" style="margin-top:8px" data-a="saveDev">Guardar nombre</button></div>
   <div class="card"><b>Datos</b><p class="muted">${live('pedidos').length} pedidos · ${live('insumos').length} insumos · ${live('productos').length} dulces · ${n} registros en total</p>
-  <button class="btn bad block" data-a="borrarTodo">Borrar todo en este teléfono</button></div>`;
+  <button class="btn bad block" data-a="borrarTodo">Borrar todo en este teléfono</button></div>
+  <div class="card"><b>Versión de la app</b><p class="muted" style="margin:6px 0">${APP_VER}</p><button class="btn sec block" data-a="actualizarApp">Buscar actualización</button><p class="muted help">Descarga la última versión subida a GitHub. Tus datos no se tocan: están guardados aparte.</p></div>`;
 };
 
 /* ---------- sincronización ---------- */
@@ -765,6 +767,10 @@ const A={
   saveDev:()=>{DB.deviceName=val('s_dev').trim();save();toast('Nombre guardado')},
   exportar,
   importar:()=>$('#imp').click(),
+  actualizarApp:async()=>{if(!navigator.onLine)return toast('Hace falta internet');toast('Buscando la versión nueva…');
+    try{if(window.caches){const k=await caches.keys();await Promise.all(k.filter(x=>x!=='dg-share').map(x=>caches.delete(x)))}
+      if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}}catch(e){}
+    setTimeout(()=>location.reload(),600)},
   borrarTodo:()=>{if(!confirm('¿Borrar TODOS los datos de este teléfono?'))return;if(!confirm('Seguro? Envía antes una copia si no la tienes.'))return;DB=blank();save();render()}
 };
 document.addEventListener('click',e=>{
