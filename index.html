@@ -269,6 +269,7 @@ V.pedidos=()=>{
   return h;
 };
 
+const keyItem=i=>i.deco?'Decoración personalizada':i.nombre;
 const esAnterior=o=>!!o.anterior||/^ventas anteriores$/i.test((o.cliente||'').trim());
 function clientes(){const m={};live('pedidos').filter(o=>!o.rapida&&!esAnterior(o)&&o.estado!=='cancelado'&&(o.cliente||'').trim()).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0)).forEach(o=>{const k=o.cliente.trim().toLowerCase();const c=m[k]=m[k]||{cliente:o.cliente.trim(),n:0,debe:{}};c.n++;if(o.tel)c.tel=o.tel;if(o.dir)c.dir=o.dir;if(o.tipo)c.tipo=o.tipo;if(o.estado==='entregado'||o.estado==='listo'){const d=orderTotal(o)-num(o.cobrado);if(d>0.009)c.debe[o.moneda]=(c.debe[o.moneda]||0)+d}});return Object.values(m).sort((a,b)=>b.n-a.n||a.cliente.localeCompare(b.cliente,'es'))}
 function cliMatch(){const v=val('f_cli').trim().toLowerCase(),h=$('#cliHint');if(!h)return;const c=v&&clientes().find(x=>x.cliente.toLowerCase()===v);
@@ -286,7 +287,7 @@ function openPedido(id,rapida){
   <div class="grid2" ${R?'style="display:none"':''}><div><label>Día de entrega</label><input type="date" id="f_ent"></div><div><label>Hora</label><input type="time" id="f_hora"></div></div>
   <div class="grid2" ${R?'style="display:none"':''}><div><label>Entrega</label><select id="f_tipo"><option value="domicilio">A domicilio</option><option value="recoge">Lo recogen</option></select></div><div><label>Dirección</label><input id="f_dir" autocomplete="off"></div></div>
   <h3>Dulces</h3><div class="pgrid" id="pgrid"></div>
-  <div class="row" style="margin-top:8px"><button class="btn sec" style="flex:1" data-a="custom">+ Dulce personalizado</button><button class="btn sec" style="flex:1" data-a="insLine">+ Insumo o envase suelto</button></div>
+  <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn sec" style="flex:1 1 45%" data-a="custom">+ Dulce personalizado</button><button class="btn sec" style="flex:1 1 45%" data-a="decoLine">+ 🎀 Decoración</button><button class="btn sec" style="flex:1 1 100%" data-a="insLine">+ Insumo o envase suelto</button></div>
   <div id="customBox"></div>
   <h3>En este pedido</h3><div id="lines"></div>
   <div class="grid2"><div><label>Mensajería (+) o descuento (−)</label><input id="f_aj" inputmode="decimal"></div><div><label>Cobrado <b data-a="cobTodo" style="color:var(--brand)">· todo</b></label><input id="f_cob" inputmode="decimal"></div></div>
@@ -312,7 +313,7 @@ function setQty(id,q){const p=byId('productos',id);q=Math.max(0,q);const ex=D.it
   renderLines()}
 function syncPgrid(skip){document.querySelectorAll('#pgrid [data-pq]').forEach(el=>{const n=pQty(el.dataset.pq);if(el!==skip)el.value=n||'';el.closest('.prow').classList.toggle('on',!!n)})}
 function renderLines(){
-  $('#lines').innerHTML=D.items.length?D.items.map((it,i)=>`<div class="line"><div><b style="font-size:14px">${esc(it.nombre)}</b>${it.custom?'<div class="muted">personalizado</div>':it.insumo?'<div class="muted">insumo suelto</div>':''}</div><input inputmode="decimal" value="${it.cantidad}" data-li="${i}" data-f="cantidad"><input inputmode="decimal" value="${it.precio}" data-li="${i}" data-f="precio"><button class="x" data-a="delLine" data-id="${i}">×</button></div>`).join('')+`<div class="muted">Columnas: cantidad · precio por unidad (${D.moneda})</div>`:'<p class="muted">Toca un dulce de arriba para añadirlo.</p>';
+  $('#lines').innerHTML=D.items.length?D.items.map((it,i)=>`<div class="line"><div><b style="font-size:14px">${esc(it.nombre)}</b>${it.custom?'<div class="muted">personalizado</div>':it.insumo?'<div class="muted">insumo suelto</div>':it.deco?'<div class="muted">decoración</div>':''}</div><input inputmode="decimal" value="${it.cantidad}" data-li="${i}" data-f="cantidad"><input inputmode="decimal" value="${it.precio}" data-li="${i}" data-f="precio"><button class="x" data-a="delLine" data-id="${i}">×</button></div>`).join('')+`<div class="muted">Columnas: cantidad · precio por unidad (${D.moneda})</div>`:'<p class="muted">Toca un dulce de arriba para añadirlo.</p>';
   renderTot();
 }
 function renderTot(){
@@ -334,6 +335,12 @@ function openCustom(){
   $('#c_nom').focus();
 }
 
+function openDeco(){
+  $('#customBox').innerHTML=`<div class="card" style="margin-top:8px"><b>🎀 Decoración personalizada</b>
+  <label>Qué decoración es</label><input id="d_nom" placeholder="Ej: topper Feliz cumpleaños y cinta">
+  <label>Precio que cobras (${D.moneda})</label><input id="d_pre" inputmode="decimal" placeholder="0">
+  <p class="muted help">Solo se suma lo que cobras. No descuenta materiales del inventario. Las compras de decoración (grageas, cintas, fomi…) regístralas como "Otro gasto" para que cuenten en lo gastado.</p>
+  <div class="row" style="margin-top:10px"><button class="btn sec" data-a="closeCustom">Quitar</button><button class="btn" style="flex:1" data-a="addDeco">Añadir al pedido</button></div></div>`}
 function openInsLine(){
   $('#customBox').innerHTML=`<div class="card" style="margin-top:8px"><label>Insumo o envase</label><select id="x_ins">${insOptions('',true)}</select>
   <div class="grid2"><div><label>Cantidad</label><input id="x_can" value="1" inputmode="decimal"></div><div><label>Precio por unidad (${D.moneda})</label><input id="x_pre" value="0" inputmode="decimal"></div></div>
@@ -378,7 +385,7 @@ V.inventario=()=>{
   ${LC.length?`<table>${LC.map(x=>`<tr data-a="editInsumo" data-id="${x.i.id}"><td>${esc(x.i.nombre)}<div class="muted">${x.ped?'no alcanza para lo pendiente':'hay '+fmt(Math.max(0,x.hay))+' · mínimo '+fmt(x.min)}</div></td><td class="r"><b>${fmt(x.falta)} ${x.i.unidad}</b></td></tr>`).join('')}</table><button class="btn block" style="margin-top:10px" data-a="copiarCompras">Copiar para WhatsApp</button>`:`<p class="muted" style="margin:8px 0 0">${hayMin?'No hace falta comprar nada por ahora.':'Toca Mínimos y pon cuánto quieres tener como poco de cada cosa.'}</p>`}</div>`;
   if(PR.length)h+=`<h3>Preparaciones base</h3><div class="card"><table>${PR.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr><td data-a="editPrep" data-id="${i.id}">${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}<div class="muted">${u===null?'falta receta o rendimiento':fmtU(u)+' '+B()+'/'+i.unidad}</div></td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r"><button class="btn sm" data-a="tanda" data-id="${i.id}">Hice tanda</button></td></tr>`}).join('')}</table><p class="muted help">Toca el nombre para editar la receta. "Hice tanda" solo hace falta para lo que preparan por adelantado y guardan; si no hay nada hecho, los pedidos descuentan directamente los ingredientes.</p></div><h3>Insumos</h3>`;
   if(!L.length)return h+'<div class="card muted">Agrega tus insumos (harina, azúcar, huevos, leche condensada…) con su último precio de compra.</div>';
-  h+=`<div class="card"><table><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Costo</th></tr>${L.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr data-a="editInsumo" data-id="${i.id}"><td>${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}</td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r muted">${i.sinCosto?'sin costo':u===null?'sin precio':fmtU(u)+' '+B()+'/'+i.unidad}</td></tr>`}).join('')}</table><p class="muted help">Toca un insumo para editarlo. La existencia sube con las compras y baja sola cuando un pedido pasa a "Listo". Si aparece en negativo, usa "Corregir existencia".</p></div>`;
+  h+=`<div class="card"><table><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Costo</th></tr>${L.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr data-a="editInsumo" data-id="${i.id}"><td>${i.deco?'🎀 ':''}${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}</td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r muted">${i.sinCosto?'sin costo':u===null?'sin precio':fmtU(u)+' '+B()+'/'+i.unidad}</td></tr>`}).join('')}</table><p class="muted help">Toca un insumo para editarlo. La existencia sube con las compras y baja sola cuando un pedido pasa a "Listo". Si aparece en negativo, usa "Corregir existencia".</p></div>`;
   const C=live('compras').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||b.updatedAt-a.updatedAt);
   if(C.length)h+=`<div class="row between"><h3>Últimas compras y gastos</h3><button class="btn sm sec" data-a="verCompras">Ver todo</button></div><div class="card"><table>${C.slice(0,6).map(filaCompra).join('')}</table></div>`;
   return h;
@@ -408,7 +415,7 @@ function openInsumo(id){
   ${id?historialCompras(id):''}
   ${id?`<button class="btn sec block" style="margin-top:14px" data-a="unirIns" data-id="${id}">Unir con otro insumo (si está repetido)</button><button class="btn bad block" style="margin-top:8px" data-a="delInsumo" data-id="${id}">Eliminar insumo</button>`:''}
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="saveInsumo">Guardar</button></div>`);
-  setv('i_nom',i.nombre);setv('i_uni',i.unidad);setv('i_pre',i.precio);setv('i_mon',i.moneda);setv('i_can',i.cantidad);setv('i_min',i.minimo);document.getElementById('i_sc').checked=!!i.sinCosto;
+  setv('i_nom',i.nombre);setv('i_uni',i.unidad);setv('i_pre',i.precio);setv('i_mon',i.moneda);setv('i_can',i.cantidad);setv('i_min',i.minimo);document.getElementById('i_sc').checked=!!i.sinCosto;if($('#i_deco'))$('#i_deco').checked=!!i.deco;
 }
 function openCompra(pre){if(typeof pre!=='object')pre=null;
   sheet(`<h2>Registrar compra o gasto</h2><label>Qué compraste</label><select id="k_ins">${insOptions('',true)}<option value="__otro">➕ Otro gasto (cajas, gas, transporte, moldes…)</option></select>
@@ -531,14 +538,14 @@ V.reportes=()=>{
   const [a,b]=rango(state.r),U=B();
   const O=live('pedidos').filter(o=>o.estado!=='cancelado'&&o.entrega>=a&&o.entrega<=b);
   const aB=(v,m,t)=>conv(v,m,U,t);
-  let ventas=0,costo=0,cobrado=0,prop=0,cobUSD=0,cobCUP=0,nPed=0;const DS={dul:0,env:0,men:0,des:0,ant:0,nMen:0,nProp:0,nDes:0,ext:0,nExt:0};const P={},deben=[],futuros=[];
+  let ventas=0,costo=0,cobrado=0,prop=0,cobUSD=0,cobCUP=0,nPed=0;const DS={dul:0,env:0,men:0,des:0,ant:0,nMen:0,nProp:0,nDes:0,ext:0,nExt:0,deco:0,nDeco:0};const P={},deben=[],futuros=[];
   O.forEach(o=>{const t=o.tasa||T(),tot=orderTotal(o),c=Math.min(num(o.cobrado),tot),ext=o.mensajero&&num(o.ajuste)>0?num(o.ajuste):0;cobrado+=aB(Math.max(0,c-ext),o.moneda,t);prop+=aB(num(o.propina),o.moneda,t);if(o.moneda==='USD')cobUSD+=c;else cobCUP+=c;
     const f=tot-num(o.cobrado);if(f>0.009)(o.entrega<=today()||o.estado==='entregado'?deben:futuros).push({o,f});
     if(num(o.propina))DS.nProp++;
     if(esAnterior(o)){DS.ant+=aB(tot,o.moneda,t);return}nPed++;ventas+=orderTotalIn(o)-aB(ext,o.moneda,t);costo+=orderCost(o);
     {const aj=num(o.ajuste);if(ext){DS.ext+=aB(ext,o.moneda,t);DS.nExt++}else if(aj>0){DS.men+=aB(aj,o.moneda,t);DS.nMen++}else if(aj<0){DS.des+=aB(-aj,o.moneda,t);DS.nDes++}
-     o.items.forEach(i=>{const v=aB(num(i.cantidad)*num(i.precio),o.moneda,t);if(i.insumo)DS.env+=v;else DS.dul+=v})}
-    o.items.forEach(i=>{const k=i.nombre,q=num(i.cantidad);P[k]=P[k]||{q:0,v:0,c:0};P[k].q+=q;P[k].v+=aB(q*num(i.precio),o.moneda,t);P[k].c+=q*itemCost(i,U,t)})});
+     o.items.forEach(i=>{const v=aB(num(i.cantidad)*num(i.precio),o.moneda,t);if(i.insumo)DS.env+=v;else if(i.deco){DS.deco+=v;DS.nDeco++}else DS.dul+=v})}
+    o.items.forEach(i=>{const k=keyItem(i),q=num(i.cantidad);P[k]=P[k]||{q:0,v:0,c:0};P[k].q+=q;P[k].v+=aB(q*num(i.precio),o.moneda,t);P[k].c+=q*itemCost(i,U,t)})});
   const CC=live('compras').filter(c=>(c.fecha||'')>=a&&(c.fecha||'')<=b);
   const cB=c=>U==='USD'?compraUSD(c):compraCUP(c);
   const gIns=CC.filter(c=>c.insumoId).reduce((s,c)=>s+cB(c),0),gOtro=CC.filter(c=>!c.insumoId).reduce((s,c)=>s+cB(c),0),gasto=gIns+gOtro;
@@ -560,6 +567,7 @@ V.reportes=()=>{
 
   <div class="card"><h3 style="margin:0 0 8px">Desglose de lo vendido</h3>
     <div class="row between"><span>🧁 Dulces</span><b>${m(DS.dul)}</b></div>
+    ${DS.nDeco?`<div class="row between"><span>🎀 Decoración personalizada <span class="muted">(${DS.nDeco})</span></span><b>${m(DS.deco)}</b></div>`:''}
     ${DS.env?`<div class="row between"><span>📦 Envases cobrados aparte</span><b>${m(DS.env)}</b></div>`:''}
     <div class="row between"><span>🛵 Mensajería hecha por nosotros <span class="muted">(${DS.nMen})</span></span><b>${m(DS.men)}</b></div>
     ${DS.des?`<div class="row between"><span>🏷️ Descuentos <span class="muted">(${DS.nDes})</span></span><b style="color:var(--bad)">−${m(DS.des)}</b></div>`:''}
@@ -589,7 +597,7 @@ V.reportes=()=>{
 };
 
 /* ----- Ajustes ----- */
-const APP_VER='4 dic 2026 · 19:00';
+const APP_VER='4 dic 2026 · 20:45';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -673,14 +681,14 @@ function piezasDe(p){if(!p)return {n:1,noun:''};const nm=p.nombre||'';
   return {n,noun}}
 const variante=nm=>{const i=(nm||'').indexOf(' · ');return i<0?'':nm.slice(i+3).trim()};
 /* total de piezas: {noun:{q, var:{variante:q}}} */
-function sumaPiezas(items){const T={};items.forEach(it=>{if(it.custom||it.insumo)return;const p=byId('productos',it.productoId);let {n,noun}=piezasDe(p);if(!(n>0))n=1;if(!noun){noun=it.nombre;n=1}const q=num(it.cantidad)*n,v=noun===it.nombre?'':variante(it.nombre);const g=T[noun]=T[noun]||{q:0,v:{}};g.q+=q;if(v)g.v[v]=(g.v[v]||0)+q});return T}
+function sumaPiezas(items){const T={};items.forEach(it=>{if(it.custom||it.insumo||it.deco)return;const p=byId('productos',it.productoId);let {n,noun}=piezasDe(p);if(!(n>0))n=1;if(!noun){noun=it.nombre;n=1}const q=num(it.cantidad)*n,v=noun===it.nombre?'':variante(it.nombre);const g=T[noun]=T[noun]||{q:0,v:{}};g.q+=q;if(v)g.v[v]=(g.v[v]||0)+q});return T}
 /* bloque de cantidades a hacer: una línea por cosa, con el número delante */
 function lineasPiezas(T,b){const L=[];Object.entries(T).forEach(([k,g])=>{const vs=Object.entries(g.v);
   if(vs.length>1){L.push(`${b}${fmt(g.q)} ${k}${b}`);vs.forEach(([v,q])=>L.push(`   ▸ ${fmt(q)} ${v}`))}
   else L.push(`${b}${fmt(g.q)}${b} ${k}${vs.length?' '+vs[0][0]:''}`)});return L}
 function bloqueHacer(items,b){const L=lineasPiezas(sumaPiezas(items),b);return L.length?`${b}🧁 HAY QUE HACER:${b}\n${L.join('\n')}`:''}
 const textoPiezas=T=>Object.entries(T).map(([k,g])=>`${fmt(g.q)} ${k}${Object.keys(g.v).length>1?' ('+Object.entries(g.v).map(([v,q])=>v+' '+fmt(q)).join(' · ')+')':Object.keys(g.v).length===1?' '+Object.keys(g.v)[0]:''}`);
-function extraPiezas(it){if(it.custom||it.insumo)return '';const {n,noun}=piezasDe(byId('productos',it.productoId));return n>1&&noun?` (${fmt(num(it.cantidad)*n)} ${noun})`:''}
+function extraPiezas(it){if(it.custom||it.insumo||it.deco)return '';const {n,noun}=piezasDe(byId('productos',it.productoId));return n>1&&noun?` (${fmt(num(it.cantidad)*n)} ${noun})`:''}
 function totales(P){const t={};P.forEach(o=>o.items.forEach(i=>t[i.nombre]=(t[i.nombre]||0)+num(i.cantidad)));return t}
 function textoEntregas(d,neg=true){const b=neg?'*':'';return `${b}Entregas – ${fdate(d)}${b}\n\n`+entregasDe(d).map((o,i)=>{const f=orderTotal(o)-num(o.cobrado);return `${i+1}. ${o.hora?o.hora+' · ':''}${o.cliente}${o.tel?' · '+o.tel:''}\n${o.tipo==='recoge'?'🏠 Lo recogen':'🛵 '+(o.dir||'sin dirección')}\n${o.items.map(x=>fmt(num(x.cantidad))+'× '+x.nombre).join('\n')}\n${f>0.001?'Cobrar: '+fmt(f)+' '+o.moneda:orderTotal(o)>0?'Ya pagado':''}${o.notas?'\nNotas: '+o.notas:''}`}).join('\n\n')}
 function textoCocina(d,neg=true){const b=neg?'*':'',P=pendDe(d).slice().sort((x,y)=>(x.hora||'99').localeCompare(y.hora||'99'));
@@ -695,13 +703,17 @@ const A={
   newPedido:()=>openPedido(),
   ventaRapida:()=>openPedido(null,true),
   editPedido:id=>openPedido(id),
-  verDulce:n=>{const [a,b]=rango(state.r);const L=live('pedidos').filter(o=>o.estado!=='cancelado'&&!esAnterior(o)&&o.entrega>=a&&o.entrega<=b&&o.items.some(i=>i.nombre===n)).sort((x,y)=>(y.entrega||'').localeCompare(x.entrega||''));
-    sheet(`<h2>${esc(n)}</h2><p class="muted">Pedidos donde va, en el tiempo elegido en Reportes. Toca uno para abrirlo.</p><div class="card"><table>${L.map(o=>{const it=o.items.filter(i=>i.nombre===n),q=it.reduce((s,i)=>s+num(i.cantidad),0),v=it.reduce((s,i)=>s+num(i.cantidad)*num(i.precio),0);return `<tr data-a="editPedido" data-id="${o.id}"><td>${esc(o.cliente)}<div class="muted">${fdate(o.entrega)}${o.rapida?' · venta rápida':''}</div></td><td class="r">× ${fmt(q)}<div class="muted">${v?fmtM(v,o.moneda)+' '+o.moneda:'sin cobrar'}</div></td></tr>`}).join('')}</table></div><button class="btn sec block" style="margin-top:12px" data-a="close">Cerrar</button>`)},
+  verDulce:n=>{const [a,b]=rango(state.r);const L=live('pedidos').filter(o=>o.estado!=='cancelado'&&!esAnterior(o)&&o.entrega>=a&&o.entrega<=b&&o.items.some(i=>keyItem(i)===n)).sort((x,y)=>(y.entrega||'').localeCompare(x.entrega||''));
+    sheet(`<h2>${esc(n)}</h2><p class="muted">Pedidos donde va, en el tiempo elegido en Reportes. Toca uno para abrirlo.</p><div class="card"><table>${L.map(o=>{const it=o.items.filter(i=>keyItem(i)===n),q=it.reduce((s,i)=>s+num(i.cantidad),0),v=it.reduce((s,i)=>s+num(i.cantidad)*num(i.precio),0);return `<tr data-a="editPedido" data-id="${o.id}"><td>${esc(o.cliente)}<div class="muted">${fdate(o.entrega)}${o.rapida?' · venta rápida':''}</div></td><td class="r">× ${fmt(q)}<div class="muted">${v?fmtM(v,o.moneda)+' '+o.moneda:'sin cobrar'}</div></td></tr>`}).join('')}</table></div><button class="btn sec block" style="margin-top:12px" data-a="close">Cerrar</button>`)},
   addProd:id=>{setQty(id,pQty(id)+1);syncPgrid()},
   subProd:id=>{setQty(id,pQty(id)-1);syncPgrid()},
   delLine:i=>{D.items.splice(+i,1);syncPgrid();renderLines()},
   custom:openCustom,
   insLine:openInsLine,
+  decoLine:()=>openDeco(),
+  addDeco:()=>{const nom=val('d_nom').trim();if(!nom)return toast('Escribe qué decoración es');const pr=num(val('d_pre'));if(pr<=0)return toast('Pon cuánto cobras');
+    D.items.push({productoId:null,deco:true,nombre:'Decoración: '+nom,cantidad:1,precio:pr,costo:0,costoMon:B(),receta:[]});
+    $('#customBox').innerHTML='';renderLines();renderPgrid()},
   addInsLine:()=>{const ins=byId('insumos',val('x_ins'));if(!ins)return toast('Elige un insumo');const q=num(val('x_can'));if(q<=0)return toast('Pon la cantidad');
     D.items.push({productoId:null,insumo:true,nombre:ins.nombre,cantidad:q,precio:num(val('x_pre')),costo:unitCost(ins)||0,costoMon:B(),receta:[{insumoId:ins.id,cantidad:1}]});
     $('#customBox').innerHTML='';renderLines();renderPgrid()},
@@ -729,7 +741,7 @@ const A={
     window.open(calURL(`🍰 Hacer hoy para entregar mañana: ${Object.entries(totales(P)).map(([n,q])=>fmt(q)+' '+n).join(', ')}`,textoCocina(d,false),'',addDays(d,-1),'',0),'_blank')},
   newInsumo:()=>openInsumo(),
   editInsumo:id=>openInsumo(id),
-  saveInsumo:()=>{D.nombre=val('i_nom').trim();if(!D.nombre)return toast('Falta el nombre');if(!D.updatedAt&&live('insumos').some(x=>x.nombre.trim().toLowerCase()===D.nombre.toLowerCase())&&!confirm(`Ya tienes un insumo llamado "${D.nombre}". Si compraste más, cancela y usa "Registrar compra" con el que ya existe. ¿Crear otro igual de todas formas?`))return;D.unidad=val('i_uni');const np=num(val('i_pre')),nm=val('i_mon');if(np!==num(D.precio)||nm!==D.moneda||!D.tasa)D.tasa=T();D.precio=np;D.moneda=nm;D.cantidad=num(val('i_can'));D.minimo=num(val('i_min'));D.sinCosto=document.getElementById('i_sc').checked;const nuevo=!D.updatedAt,X=put('insumos',D);closeSheet();render();if(nuevo&&!X.prep)openCompra(compraDesde(X,`<b>${esc(X.nombre)}</b> está creado, pero todavía tiene 0. Si lo compraste, revisa los datos y toca <b>Guardar</b> para que entre al inventario. Si no, toca Cerrar.`))},
+  saveInsumo:()=>{D.nombre=val('i_nom').trim();if(!D.nombre)return toast('Falta el nombre');if(!D.updatedAt&&live('insumos').some(x=>x.nombre.trim().toLowerCase()===D.nombre.toLowerCase())&&!confirm(`Ya tienes un insumo llamado "${D.nombre}". Si compraste más, cancela y usa "Registrar compra" con el que ya existe. ¿Crear otro igual de todas formas?`))return;D.unidad=val('i_uni');const np=num(val('i_pre')),nm=val('i_mon');if(np!==num(D.precio)||nm!==D.moneda||!D.tasa)D.tasa=T();D.precio=np;D.moneda=nm;D.cantidad=num(val('i_can'));D.minimo=num(val('i_min'));D.sinCosto=document.getElementById('i_sc').checked;D.deco=!!($('#i_deco')&&$('#i_deco').checked);const nuevo=!D.updatedAt,X=put('insumos',D);closeSheet();render();if(nuevo&&!X.prep)openCompra(compraDesde(X,`<b>${esc(X.nombre)}</b> está creado, pero todavía tiene 0. Si lo compraste, revisa los datos y toca <b>Guardar</b> para que entre al inventario. Si no, toca Cerrar.`))},
   unirIns:id=>openUnir(id),
   compraIns:id=>{const i=byId('insumos',id);const tiene=live('compras').some(c=>c.insumoId===id);closeSheet();openCompra(tiene?{insumoId:id}:compraDesde(i,'Revisa la cantidad, lo que pagaste y la fecha, y toca Guardar para que entre al inventario.'))},
   doUnir:id=>{const to=val('u_dest');if(!to)return toast('Elige a qué insumo pasarlo');const a=byId('insumos',id),b=byId('insumos',to);if(!confirm(`¿Pasar todo "${a.nombre}" a "${b.nombre}"? No se puede deshacer.`))return;unirInsumos(id,to);closeSheet();toast(`Unido con ${b.nombre}`);render()},
