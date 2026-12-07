@@ -781,7 +781,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='6 dic 2026 · 20:00';
+const APP_VER='6 dic 2026 · 21:00';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -821,28 +821,55 @@ const SK='dg_sync';
 const syncCfg=()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return null}};
 const syncOn=()=>{const c=syncCfg();return !!(c&&c.token&&c.chat)};
 function datosExport(){const data={app:'dulcegustito',v:1,at:Date.now(),from:DB.deviceName||DB.device,config:DB.config};COLS.forEach(c=>data[c]=DB[c]);return data}
-async function tg(m,params){const c=syncCfg();const r=await fetch(`https://api.telegram.org/bot${c.token}/${m}`,params instanceof FormData?{method:'POST',body:params}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params||{})});const j=await r.json();if(!j.ok)throw new Error(m+': '+(j.description||r.status));return j.result}
+async function tg(m,params,_r){const c=syncCfg();const r=await fetch(`https://api.telegram.org/bot${c.token}/${m}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params||{})});const j=await r.json();
+  if(!j.ok){const w=(j.parameters&&j.parameters.retry_after)||0;if(j.error_code===429&&!_r&&w<=15){await new Promise(z=>setTimeout(z,w*1000+500));return tg(m,params,1)}throw new Error(m+': '+(j.description||r.status))}return j.result}
+/* Canal en formato DG2: el navegador no puede descargar archivos de Telegram, así que los datos van
+   como mensajes de texto comprimidos (trozos) y un índice fijado que dice qué mensajes leer. */
+const CH_MAX=3900;
+function fnvB(t){let h=2166136261>>>0;for(const x of new TextEncoder().encode(t)){h^=x;h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,'0')}
+function canon(v){if(v===undefined||(typeof v==='number'&&!isFinite(v)))return 'null';if(Array.isArray(v))return '['+v.map(canon).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).filter(k=>v[k]!==undefined&&typeof v[k]!=='function').sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';return JSON.stringify(v)}
+async function tz64(t){if(!window.CompressionStream)return 'j:'+t;const b=new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());let x='';for(let i=0;i<b.length;i+=8192)x+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return 'z:'+btoa(x)}
+async function tunz(t){if(t.startsWith('j:'))return t.slice(2);if(!t.startsWith('z:'))throw new Error('trozo desconocido');const bin=atob(t.slice(2)),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+async function trozos(K){for(;;){const B=Array.from({length:K},()=>[]);B[0].push(['config','',DB.config||{}]);
+  COLS.forEach(c=>(DB[c]||[]).forEach(x=>{if(x&&x.id)B[parseInt(fnvB(c+':'+x.id),16)%K].push([c,String(x.id),x])}));
+  const out=[];let ok=true;
+  for(const L of B){if(!L.length){out.push({h:'0',vacio:true});continue}const key=l=>l[0]+'\0'+l[1];L.sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);
+    const txt=L.map(l=>canon([l[0],l[2]])).join('\n'),z=await tz64(txt);if(z.length>CH_MAX){ok=false;break}out.push({h:fnvB(txt),z})}
+  if(ok)return {K,out};K*=2}}
+const esIndice=p=>!!(p&&typeof p.text==='string'&&p.text.startsWith('DG2'));
+let CHC=null;function chCache(){if(!CHC){try{CHC=JSON.parse(localStorage.getItem('dg_trozos')||'{}')}catch(e){CHC={}}}return CHC}
+async function leerTrozo(c,id){const C=chCache();if(C[id])return C[id];
+  const m=await tg('editMessageReplyMarkup',{chat_id:c.chat,message_id:id,reply_markup:{inline_keyboard:[[{text:'·',callback_data:'v'+Math.random().toString(36).slice(2,10)}]]}});
+  if(!m||typeof m.text!=='string')throw new Error('trozo vacío');C[id]=m.text;return m.text}
+async function bajarIndice(c,pm){const ix=JSON.parse(pm.text.slice(3));const d={app:'dulcegustito',v:2,from:ix.from,at:ix.at,config:{}};COLS.forEach(k=>d[k]=[]);
+  for(const [h,id] of ix.b||[]){if(!id)continue;for(const l of (await tunz(await leerTrozo(c,id))).split('\n')){if(!l)continue;const [k,r]=JSON.parse(l);if(k==='config')d.config=r;else if(d[k])d[k].push(r)}}
+  const C=chCache(),keep={};(ix.b||[]).forEach(([h,id])=>{if(id&&C[id])keep[id]=C[id]});CHC=keep;try{localStorage.setItem('dg_trozos',JSON.stringify(keep))}catch(e){}
+  return {d,ix}}
 function faltaEnRemoto(remote){return COLS.some(c=>{const R={};(remote[c]||[]).forEach(x=>R[x.id]=x.updatedAt||0);return (DB[c]||[]).some(x=>x.id&&!((R[x.id]??-1)>=(x.updatedAt||0)))})||((DB.config.updatedAt||0)>((remote.config||{}).updatedAt||0))}
 /* huella del conjunto de datos: si dos móviles tienen la misma, tienen exactamente el mismo inventario */
 function huella(){let h=2166136261>>>0;const L=[];COLS.forEach(c=>(DB[c]||[]).forEach(x=>x.id&&L.push(c+x.id+':'+(x.updatedAt||0))));L.sort();
   for(const t of L)for(let k=0;k<t.length;k++){h^=t.charCodeAt(k);h=Math.imul(h,16777619)>>>0}return h.toString(16)+'·'+L.length}
 let SYNCING=false,LASTSYNC=0,SYNCPEND=false;
-async function bajarFijado(c,pm){const f=await tg('getFile',{file_id:pm.document.file_id});const r=await fetch(`https://api.telegram.org/file/bot${c.token}/${f.file_path}`);const d=JSON.parse(await r.text());return d&&d.app==='dulcegustito'?d:null}
 async function syncNow(manual){if(!syncOn()||VIEW)return;if(SYNCING){SYNCPEND=true;return}if(!navigator.onLine){if(manual)toast('Sin internet: se sincroniza cuando vuelva');return}
   SYNCING=true;const c=syncCfg();let paso='leer el canal',n=0,tarde=0,subido=false;const est=(DB.estable&&DB.estable.ts)||0;
   const unir=d=>{if(!d)return;COLS.forEach(k=>(d[k]||[]).forEach(x=>{if(x&&!byId(k,x.id)&&(k==='compras'||k==='ajustes'||k==='producciones')&&tsMov(x)<est)tarde++}));const m=merge(d);if(m){n+=m;migrarMinidonitas()}};
-  try{let ch=await tg('getChat',{chat_id:c.chat}),pm=ch.pinned_message,remote=null;
-    if(pm&&pm.document){paso='bajar los datos';remote=await bajarFijado(c,pm);unir(remote)}
+  try{let ch=await tg('getChat',{chat_id:c.chat}),pm=ch.pinned_message,remote=null,ix=null;
+    if(esIndice(pm)){paso='bajar los datos';({d:remote,ix}=await bajarIndice(c,pm));unir(remote)}
     /* subir con comprobación: si otro móvil fijó algo mientras subíamos, se une y se vuelve a intentar */
     for(let intento=0;intento<3&&(!remote||faltaEnRemoto(remote));intento++){paso='subir los datos';
-      const datos=datosExport();datos.huella=huella();
-      const fd=new FormData();fd.append('chat_id',c.chat);fd.append('disable_notification','true');fd.append('caption','Datos · '+(DB.deviceName||'móvil')+' · '+new Date().toLocaleString('es'));
-      fd.append('document',new Blob([JSON.stringify(datos)],{type:'application/json'}),`dulcegustito-${today()}.json`);
-      const msg=await tg('sendDocument',fd);if(msg.date)DB.reloj=msg.date*1000-Date.now();
-      paso='comprobar el canal';const ch2=await tg('getChat',{chat_id:c.chat}),pm2=ch2.pinned_message;
-      if(pm2&&pm&&pm2.message_id!==pm.message_id&&pm2.document){tg('deleteMessage',{chat_id:c.chat,message_id:msg.message_id}).catch(()=>{});pm=pm2;remote=await bajarFijado(c,pm2);unir(remote);continue}
+      const {K,out}=await trozos((ix&&ix.k)||Math.max(1,Math.ceil(JSON.stringify(datosExport()).length/20000)));
+      const usados=new Set(),nuevos=[],b=[];
+      for(let i=0;i<out.length;i++){const o=out[i];if(o.vacio){b.push([o.h,0]);continue}
+        const prev=ix&&ix.k===K&&(ix.b||[])[i];if(prev&&prev[0]===o.h&&prev[1]){b.push(prev);usados.add(prev[1]);continue}
+        const m=await tg('sendMessage',{chat_id:c.chat,text:o.z,disable_notification:true});chCache()[m.message_id]=o.z;nuevos.push(m.message_id);b.push([o.h,m.message_id]);if(m.date){const off=m.date*1000-Date.now();DB.reloj=Math.abs(off)>5000?off:0}}
+      const msg=await tg('sendMessage',{chat_id:c.chat,text:'DG2'+JSON.stringify({k:K,b,from:DB.deviceName||'móvil',at:Date.now()}),disable_notification:true});
+      paso='comprobar el canal';const pm2=(await tg('getChat',{chat_id:c.chat})).pinned_message;
+      if(esIndice(pm2)&&(!pm||pm2.message_id!==pm.message_id)){nuevos.concat(msg.message_id).forEach(id=>tg('deleteMessage',{chat_id:c.chat,message_id:id}).catch(()=>{}));
+        pm=pm2;paso='bajar los datos';({d:remote,ix}=await bajarIndice(c,pm2));unir(remote);continue}
       paso='fijar los datos';await tg('pinChatMessage',{chat_id:c.chat,message_id:msg.message_id,disable_notification:true});
-      if(pm)tg('deleteMessage',{chat_id:c.chat,message_id:pm.message_id}).catch(()=>{});remote=datos;subido=true;break}
+      if(pm)tg('deleteMessage',{chat_id:c.chat,message_id:pm.message_id}).catch(()=>{});
+      if(ix)(ix.b||[]).forEach(([h,id])=>{if(id&&!usados.has(id))tg('deleteMessage',{chat_id:c.chat,message_id:id}).catch(()=>{})});
+      remote=datosExport();subido=true;break}
     DB.lastExport=Date.now();DB.cambios={};DB.lastSync=Date.now();DB.syncError='';
     if(remote&&!faltaEnRemoto(remote))DB.estable={ts:reloj(),huella:huella(),cuando:Date.now()};
     save();LASTSYNC=Date.now();render();
