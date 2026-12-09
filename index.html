@@ -105,6 +105,15 @@ th{color:var(--muted);font-weight:700;font-size:12px}
 h2{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:22px;margin:6px 0 12px}
 h3{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:17px;margin:18px 0 8px}
 .row.bad b{color:var(--bad)}
+.modbox{margin-top:10px;box-shadow:inset 0 0 0 2px var(--brand2)}
+.mrow{display:grid;grid-template-columns:1fr auto 28px;gap:6px 8px;align-items:center}
+.mrow select{grid-column:1/-1}.mq input{max-width:120px}
+.mrow{padding:8px;margin:0 -8px 6px;border-radius:14px;border-bottom:1px solid var(--line)}.mrow.mcam{background:var(--brand2)}
+.mrow select{min-width:0}.mq{display:flex;align-items:center;gap:3px}.mq input{min-width:0;width:100%}.mq span{font-size:12px;color:var(--muted)}
+.mc{text-align:right;font-size:14px;font-weight:800;white-space:nowrap}.mnota{grid-column:1/-1;font-size:12.5px;color:var(--brand);font-weight:700}
+.mres{background:var(--bg);border-radius:14px;padding:12px 14px}
+.mgan{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;align-items:center;margin-top:8px;padding:10px 12px;border-radius:12px;background:#e6f2e6;color:#2d5a2d}.mgan b{font-size:17px}
+.mgan.neg{background:var(--badbg);color:var(--bad)}
 .lk{border:0;background:none;color:var(--brand);font:800 12.5px 'Nunito Sans',system-ui,sans-serif;padding:3px 0 0;text-align:left}
 .line{display:grid;grid-template-columns:1fr 64px 86px 28px;gap:6px;align-items:center;margin-bottom:6px}
 .line input,.line select{padding:9px}
@@ -195,6 +204,8 @@ function unirReg(a,b){if(!a._f&&!b._f)return (b.updatedAt||0)>(a.updatedAt||0)?b
   new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{if(META.has(k))return;const ta=fa[k]??(k in a?a.updatedAt||0:-1),tb=fb[k]??(k in b?b.updatedAt||0:-1);
     const w=tb>ta?b:a;if(k in w)out[k]=w[k];f[k]=Math.max(ta,tb)});
   out._f=f;out.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0);return out}
+/* ajustes generales: cada valor guarda su hora, así dos móviles pueden cambiar cosas distintas a la vez */
+function cfgSet(o){const t=reloj(),f={...(DB.config._f||{})};Object.keys(DB.config).forEach(k=>{if(!META.has(k)&&f[k]==null)f[k]=DB.config.updatedAt||0});Object.keys(o).forEach(k=>f[k]=t);DB.config={...DB.config,...o,_f:f,updatedAt:t};save();syncPronto()}
 function remove(c,id){const o=byId(c,id);if(o){o.deleted=true;put(c,o)}}
 sombraTodo();
 
@@ -411,30 +422,41 @@ function modCambios(){const N=id=>{const x=byId('insumos',id);return x?x.nombre:
   MOD.filas.forEach(f=>{if(!f.i)return;if(!f.o)L.push('+ '+N(f.i));else if(f.i!==f.o)L.push(N(f.i)+' en vez de '+N(f.o))});
   MOD.quit.forEach(o=>L.push('sin '+N(o)));return L}
 const modReceta=()=>MOD.filas.filter(f=>f.i&&num(f.c)>0).map(f=>({insumoId:f.i,cantidad:num(f.c)}));
-function renderMod(){
-  $('#customBox').innerHTML=`<div class="card" style="margin-top:8px"><b>✏️ Cambiar: ${esc(MOD.nombreBase)}</b>
-  <p class="muted help">Para cambiar el relleno, toca el insumo y elige el otro. Las cantidades son para 1 unidad. El inventario descuenta lo que quede aquí.</p>
-  ${MOD.filas.map((f,k)=>{const x=byId('insumos',f.i);return `<div class="line" style="grid-template-columns:1fr 78px 26px 28px"><select data-mi="${k}" data-f="i"><option value="">Elegir…</option>${insOptions(f.i)}</select><input inputmode="decimal" value="${f.c===''?'':Math.round(num(f.c)*1000)/1000}" data-mi="${k}" data-f="c"><span class="muted">${x?x.unidad:''}</span><button class="x" data-a="modDel" data-id="${k}">×</button></div>`}).join('')||'<p class="muted">Este dulce no tiene receta.</p>'}
-  <button class="btn sec sm" data-a="modAdd">+ Añadir insumo extra</button>
-  <div class="grid2" style="margin-top:10px"><div><label>Precio por unidad (${D.moneda})</label><input id="m_pre" inputmode="decimal" value="${MOD.pre}"></div><div><label>¿Cuántos van así?</label><input id="m_can" inputmode="decimal" value="${MOD.can}"></div></div>
-  <div id="modRes" style="margin-top:10px"></div>
-  <div class="row" style="margin-top:10px"><button class="btn sec" data-a="closeCustom">Cancelar</button><button class="btn" style="flex:1" data-a="modSave">Guardar cambio</button></div></div>`;
+function renderMod(){const N=id=>{const x=byId('insumos',id);return x?x.nombre:'?'};
+  $('#customBox').innerHTML=`<div class="card modbox">
+  <div class="row between"><b style="font-size:16px">✏️ ${esc(MOD.nombreBase)}</b><button class="x" data-a="closeCustom">×</button></div>
+  <p class="muted" style="margin:4px 0 10px">Cambia el insumo que quieras (toca su nombre y elige otro). Cantidades para 1 unidad.</p>
+  ${MOD.filas.map((f,k)=>{const x=byId('insumos',f.i),cam=f.o&&f.i!==f.o,extra=!f.o;return `<div class="mrow${cam||extra?' mcam':''}">
+    <select data-mi="${k}" data-f="i"><option value="">Elegir…</option>${insOptions(f.i)}</select>
+    <div class="mq"><input inputmode="decimal" value="${f.c===''?'':Math.round(num(f.c)*1000)/1000}" data-mi="${k}" data-f="c"><span>${x?x.unidad:''}</span></div>
+    <span class="mc" id="mc${k}"></span>
+    <button class="x" data-a="modDel" data-id="${k}">×</button>
+    ${cam?`<div class="mnota">en vez de ${esc(N(f.o))} · <button class="lk" data-a="modRest" data-id="${k}">↺ volver</button></div>`:extra?'<div class="mnota">insumo extra</div>':''}</div>`}).join('')||'<p class="muted">Este dulce no tiene receta.</p>'}
+  ${MOD.quit.map(o=>`<div class="mnota" style="margin:4px 0">Quitado: ${esc(N(o))} · <button class="lk" data-a="modUnq" data-id="${o}">↺ volver a ponerlo</button></div>`).join('')}
+  <button class="btn sec sm" data-a="modAdd" style="margin-top:6px">+ Añadir insumo extra</button>
+  <div class="grid2" style="margin-top:14px"><div><label>Precio por unidad (${D.moneda})</label><input id="m_pre" inputmode="decimal" value="${MOD.pre}"></div><div><label>¿Cuántos van así?</label><input id="m_can" inputmode="decimal" value="${MOD.can}"></div></div>
+  <div id="modRes" style="margin-top:12px"></div>
+  <div class="row" style="margin-top:12px"><button class="btn sec" data-a="closeCustom">Cancelar</button><button class="btn" style="flex:1" data-a="modSave">Guardar en el pedido</button></div></div>`;
   renderModRes()}
 /* precio sugerido: mismo % de ganancia que el dulce normal, o la misma ganancia en dinero */
-function sugerido(v){const m=D.moneda,paso=m==='CUP'?10:0.1;return Math.ceil(v/paso-1e-9)*paso}
-function renderModRes(){if(!$('#modRes'))return;const ch=modCambios(),cr=costoReceta(modReceta()),t=tasaD(),m=D.moneda;
-  const enM=x=>conv(x,B(),m,t),c1=enM(cr.cost*(1+IND()/100)),c0=enM(MOD.c0),p0=num(MOD.p0),g0=p0-c0,pct=p0>0?g0/p0:0,pr=num(MOD.pre),g=pr-c1;
-  const sPct=pct>0&&pct<1?sugerido(c1/(1-pct)):0,sDin=sugerido(c1+g0),f=x=>fmt(x)+' '+m,dif=c1-c0;
-  const fila=(a,b,cls='')=>`<div class="row between ${cls}"><span>${a}</span><b>${b}</b></div>`;
-  $('#modRes').innerHTML=`${ch.length?'<div style="margin-bottom:8px">Saldrá así: <b>'+esc(MOD.nombreBase+' · '+ch.join(', '))+'</b></div>':''}
-  <div class="card" style="margin:0;padding:12px 14px;background:var(--bg);box-shadow:none">
-  ${fila('Costo normal',f(c0),'muted')}${fila('Costo con el cambio',f(c1)+(Math.abs(dif)>0.004?` <span class="muted">(${dif>0?'+':''}${fmt(dif)})</span>`:''))}
-  ${p0>0?fila('Precio normal',`${f(p0)} · ganancia ${fmt(pct*100,0)}%`,'muted'):''}
-  ${sPct?`<div class="row between" style="margin-top:8px"><span>Para ganar el mismo ${fmt(pct*100,0)}%</span><button class="btn sec sm" data-a="modPrecio" data-id="${sPct}">${f(sPct)}</button></div>`:''}
-  ${p0>0&&Math.abs(sDin-sPct)>0.001?`<div class="row between" style="margin-top:6px"><span>Para ganar lo mismo (${f(g0)})</span><button class="btn sec sm" data-a="modPrecio" data-id="${sDin}">${f(sDin)}</button></div>`:''}
-  ${pr>0?fila('Con tu precio',`ganas ${f(g)} · ${fmt(g/pr*100,0)}%`,g<0?'bad':''):''}
-  ${cr.faltan.length?`<div class="muted" style="color:var(--warn);margin-top:6px">Sin precio, no cuentan en el costo: ${esc(cr.faltan.join(', '))}</div>`:''}
-  ${m!==B()&&!t?'<div class="muted" style="color:var(--warn)">Falta la tasa del pedido para convertir.</div>':''}</div>`}
+function sugerido(v){const paso=D.moneda==='CUP'?10:0.1;return Math.ceil(v/paso-1e-9)*paso}
+function renderModRes(){if(!$('#modRes'))return;const ch=modCambios(),cr=costoReceta(modReceta()),t=tasaD(),m=D.moneda,ind=1+IND()/100;
+  const enM=x=>conv(x,B(),m,t),f=x=>fmt(x)+' '+m;
+  MOD.filas.forEach((r,k)=>{const el=$('#mc'+k);if(!el)return;const u=unitCost(byId('insumos',r.i));el.textContent=r.i&&u!=null&&num(r.c)>0?fmt(enM(u*num(r.c)))+' '+m:r.i&&u==null?'sin precio':''});
+  const c1=enM(cr.cost*ind),c0=enM(MOD.c0),p0=num(MOD.p0),g0=p0-c0,pct=p0>0?g0/p0:0,pr=num(MOD.pre),g=pr-c1,can=num(MOD.can)||1,dif=c1-c0;
+  const sPct=pct>0&&pct<1?sugerido(c1/(1-pct)):0,sDin=sugerido(c1+g0);
+  const fila=(a,b,cls='')=>`<div class="row between ${cls}" style="padding:3px 0"><span>${a}</span><b>${b}</b></div>`;
+  $('#modRes').innerHTML=`<div class="mres">
+  ${fila('Costo del dulce normal',f(c0),'muted')}
+  ${fila('Costo con estos insumos',f(c1)+(Math.abs(dif)>0.004?` <span style="font-weight:600">(${dif>0?'+':''}${fmt(dif)})</span>`:''))}
+  ${IND()?`<div class="muted" style="font-size:12px">Incluye ${fmt(IND())}% de gastos indirectos.</div>`:''}
+  <div class="mgan${pr>0&&g<0?' neg':''}"><span>Ganancia por unidad</span><b>${pr>0?f(g)+' · '+fmt(g/pr*100,0)+'%':'pon un precio'}</b></div>
+  ${pr>0&&can>1?`<div style="margin-top:6px">En total (${fmt(can)}): cobras <b>${f(pr*can)}</b> y ganas <b>${f(g*can)}</b></div>`:''}
+  ${p0>0?`<div class="muted" style="margin-top:8px">Precio normal: ${f(p0)} (gana ${fmt(pct*100,0)}%)</div>`:''}
+  ${sPct||p0>0?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">${sPct?`<button class="btn sec sm" data-a="modPrecio" data-id="${sPct}">${f(sPct)} · mismo ${fmt(pct*100,0)}%</button>`:''}${p0>0&&Math.abs(sDin-sPct)>0.001?`<button class="btn sec sm" data-a="modPrecio" data-id="${sDin}">${f(sDin)} · misma ganancia</button>`:''}</div>`:''}
+  ${cr.faltan.length?`<div style="color:var(--warn);margin-top:6px;font-size:13px">Sin precio, no cuentan en el costo: ${esc(cr.faltan.join(', '))}</div>`:''}
+  ${m!==B()&&!t?'<div style="color:var(--warn);font-size:13px">Falta la tasa del pedido para convertir.</div>':''}
+  ${ch.length?`<div class="muted" style="margin-top:8px;font-size:13px">En el pedido saldrá: <b>${esc(MOD.nombreBase+' · '+ch.join(', '))}</b></div>`:''}</div>`}
 
 function openDeco(){
   $('#customBox').innerHTML=`<div class="card" style="margin-top:8px"><b>🎀 Decoración personalizada</b>
@@ -782,7 +804,7 @@ async function hacerCierre(){if(VIEW)return;if(val('ci_ok').trim().toUpperCase()
   await guardarArchivo(excelDelAnio('Año '+anio,resumenAnio(ci,ci.arrastre)),`dulcegustito-${anio}.xlsx`);
   if(!confirm(`¿Se guardaron los dos archivos del año ${anio}? Si dices que sí, la app se limpia y empieza el año nuevo.`))return toast('Cierre cancelado: no se borró nada');
   const st=stocks();live('insumos').forEach(i=>put('ajustes',{fecha,insumoId:i.id,real:Math.round((st[i.id]||0)*1000)/1000,cantidad:0,motivo:'Apertura '+(Number(anio)+1),apertura:true,ts}));
-  DB.config.cierre=ci;DB.config.updatedAt=reloj();aplicarCierre();save();if(syncOn())syncNow(false);render();
+  cfgSet({cierre:ci});aplicarCierre();save();if(syncOn())syncNow(false);render();
   toast(`Año ${anio} cerrado. Guarda los archivos en un lugar seguro.`)}
 /* ---- ver un año cerrado (solo lectura) ---- */
 let VIEW=null;
@@ -821,7 +843,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='9 dic 2026 · precio sugerido';
+const APP_VER='9 dic 2026 · 20:30';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -862,7 +884,8 @@ const syncCfg=()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch
 const syncOn=()=>{const c=syncCfg();return !!(c&&c.token&&c.chat)};
 function datosExport(){const data={app:'dulcegustito',v:1,at:Date.now(),from:DB.deviceName||DB.device,config:DB.config};COLS.forEach(c=>data[c]=DB[c]);return data}
 async function tg(m,params,_r){const c=syncCfg();const r=await fetch(`https://api.telegram.org/bot${c.token}/${m}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params||{})});const j=await r.json();
-  if(!j.ok){const w=(j.parameters&&j.parameters.retry_after)||0;if(j.error_code===429&&!_r&&w<=15){await new Promise(z=>setTimeout(z,w*1000+500));return tg(m,params,1)}throw new Error(m+': '+(j.description||r.status))}return j.result}
+  if(!j.ok){const w=(j.parameters&&j.parameters.retry_after)||0;if(j.error_code===429&&!_r&&w<=15){await new Promise(z=>setTimeout(z,w*1000+500));return tg(m,params,1)}
+    const e=new Error(m+': '+(j.description||r.status));if(j.error_code===429)e.espera=w||30;throw e}return j.result}
 /* Canal en formato DG2: el navegador no puede descargar archivos de Telegram, así que los datos van
    como mensajes de texto comprimidos (trozos) y un índice fijado que dice qué mensajes leer. */
 const CH_MAX=3900;
@@ -874,9 +897,11 @@ async function trozos(K){for(;;){const B=Array.from({length:K},()=>[]);B[0].push
   COLS.forEach(c=>(DB[c]||[]).forEach(x=>{if(x&&x.id)B[parseInt(fnvB(c+':'+x.id),16)%K].push([c,String(x.id),x])}));
   const out=[];let ok=true;
   for(const L of B){if(!L.length){out.push({h:'0',vacio:true});continue}const key=l=>l[0]+'\0'+l[1];L.sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);
-    const txt=L.map(l=>canon([l[0],l[2]])).join('\n'),z=await tz64(txt);if(z.length>CH_MAX){ok=false;break}out.push({h:fnvB(txt),z})}
+    const txt=L.map(l=>canon([l[0],l[2]])).join('\n'),z=await tz64(txt);if(z.length>CH_MAX){ok=false;break}out.push({h:fnvB(txt),z,L})}
   if(ok)return {K,out};K*=2}}
 const esIndice=p=>!!(p&&typeof p.text==='string'&&p.text.startsWith('DG2'));
+let PEND=null;function pend(){if(!PEND){try{PEND=JSON.parse(localStorage.getItem('dg_pend')||'null')}catch(e){}PEND=PEND||{k:0,h:{}}}return PEND}
+function pendGuardar(){try{localStorage.setItem('dg_pend',JSON.stringify(PEND))}catch(e){}}
 let CHC=null;function chCache(){if(!CHC){try{CHC=JSON.parse(localStorage.getItem('dg_trozos')||'{}')}catch(e){CHC={}}}return CHC}
 async function leerTrozo(c,id){const C=chCache();if(C[id])return C[id];
   const m=await tg('editMessageReplyMarkup',{chat_id:c.chat,message_id:id,reply_markup:{inline_keyboard:[[{text:'·',callback_data:'v'+Math.random().toString(36).slice(2,10)}]]}});
@@ -885,37 +910,51 @@ async function bajarIndice(c,pm){const ix=JSON.parse(pm.text.slice(3));const d={
   for(const [h,id] of ix.b||[]){if(!id)continue;for(const l of (await tunz(await leerTrozo(c,id))).split('\n')){if(!l)continue;const [k,r]=JSON.parse(l);if(k==='config')d.config=r;else if(d[k])d[k].push(r)}}
   const C=chCache(),keep={};(ix.b||[]).forEach(([h,id])=>{if(id&&C[id])keep[id]=C[id]});CHC=keep;try{localStorage.setItem('dg_trozos',JSON.stringify(keep))}catch(e){}
   return {d,ix}}
-function faltaEnRemoto(remote){return COLS.some(c=>{const R={};(remote[c]||[]).forEach(x=>R[x.id]=x.updatedAt||0);return (DB[c]||[]).some(x=>x.id&&!((R[x.id]??-1)>=(x.updatedAt||0)))})||((DB.config.updatedAt||0)>((remote.config||{}).updatedAt||0))}
+/* ¿este registro tiene algo que el otro no tiene? (también un campo suelto más nuevo) */
+function faltaReg(x,r){if(!r)return true;const ux=x.updatedAt||0,ur=r.updatedAt||0;if(ux>ur)return true;const f=x._f;if(!f)return false;const g=r._f||{};for(const k in f){if(f[k]>(g[k]??(k in r?ur:-1)))return true}return false}
+function faltaEnRemoto(remote){return COLS.some(c=>{const R={};(remote[c]||[]).forEach(x=>R[x.id]=x);return (DB[c]||[]).some(x=>x.id&&faltaReg(x,R[x.id]))})||faltaReg(DB.config,remote.config||{})}
+/* qué hay en cada trozo del canal, para volver a subir solo los trozos que cambiaron */
+function remotoPorTrozo(remote,K){const T=Array.from({length:K},()=>({m:{},n:0}));T[0].config=remote.config||{};
+  COLS.forEach(c=>(remote[c]||[]).forEach(x=>{if(x&&x.id){const t=T[parseInt(fnvB(c+':'+x.id),16)%K];t.m[c+':'+x.id]=x;t.n++}}));return T}
+function trozoCambio(L,t){let n=0;for(const [c,id,x] of L){if(c==='config'){if(faltaReg(x,t.config||{}))return true;continue}n++;if(faltaReg(x,t.m[c+':'+id]))return true}return n!==t.n}
 /* huella del conjunto de datos: si dos móviles tienen la misma, tienen exactamente el mismo inventario */
 function huella(){let h=2166136261>>>0;const L=[];COLS.forEach(c=>(DB[c]||[]).forEach(x=>x.id&&L.push(c+x.id+':'+(x.updatedAt||0))));L.sort();
   for(const t of L)for(let k=0;k<t.length;k++){h^=t.charCodeAt(k);h=Math.imul(h,16777619)>>>0}return h.toString(16)+'·'+L.length}
-let SYNCING=false,LASTSYNC=0,SYNCPEND=false;
+let SYNCING=false,LASTSYNC=0,SYNCPEND=false,ULTSUB=0,PAUSA=0,SUBT=null;
 async function syncNow(manual){if(!syncOn()||VIEW)return;if(SYNCING){SYNCPEND=true;return}if(!navigator.onLine){if(manual)toast('Sin internet: se sincroniza cuando vuelva');return}
-  SYNCING=true;const c=syncCfg();let paso='leer el canal',n=0,tarde=0,subido=false;const est=(DB.estable&&DB.estable.ts)||0;
+  if(Date.now()<PAUSA){if(manual)toast(`Telegram pidió esperar. Se sincroniza solo en ${Math.ceil((PAUSA-Date.now())/1000)} s`);return}
+  SYNCING=true;const c=syncCfg();let paso='leer el canal',n=0,tarde=0,subido=false,nuevos=[];const est=(DB.estable&&DB.estable.ts)||0;
+  /* subir como mucho cada 30 s (Telegram limita cuántos mensajes se mandan por minuto) */
+  const puedeSubir=manual||Date.now()-ULTSUB>=30000;
   const unir=d=>{if(!d)return;COLS.forEach(k=>(d[k]||[]).forEach(x=>{if(x&&!byId(k,x.id)&&(k==='compras'||k==='ajustes'||k==='producciones')&&tsMov(x)<est)tarde++}));const m=merge(d);if(m){n+=m;migrarMinidonitas()}};
   try{let ch=await tg('getChat',{chat_id:c.chat}),pm=ch.pinned_message,remote=null,ix=null;
     if(esIndice(pm)){paso='bajar los datos';({d:remote,ix}=await bajarIndice(c,pm));unir(remote)}
     /* subir con comprobación: si otro móvil fijó algo mientras subíamos, se une y se vuelve a intentar */
-    for(let intento=0;intento<3&&(!remote||faltaEnRemoto(remote));intento++){paso='subir los datos';
+    if(!puedeSubir&&(!remote||faltaEnRemoto(remote))){clearTimeout(SUBT);SUBT=setTimeout(()=>syncNow(false),30500-(Date.now()-ULTSUB))}
+    for(let intento=0;puedeSubir&&intento<3&&(!remote||faltaEnRemoto(remote));intento++){paso='subir los datos';
       const {K,out}=await trozos((ix&&ix.k)||Math.max(1,Math.ceil(JSON.stringify(datosExport()).length/20000)));
-      const usados=new Set(),nuevos=[],b=[];
+      const usados=new Set(),b=[],RT=remote&&ix&&ix.k===K?remotoPorTrozo(remote,K):null,PD=pend();nuevos=[];if(PD.k!==K){PD.k=K;PD.h={}}
       for(let i=0;i<out.length;i++){const o=out[i];if(o.vacio){b.push([o.h,0]);continue}
-        const prev=ix&&ix.k===K&&(ix.b||[])[i];if(prev&&prev[0]===o.h&&prev[1]){b.push(prev);usados.add(prev[1]);continue}
-        const m=await tg('sendMessage',{chat_id:c.chat,text:o.z,disable_notification:true});chCache()[m.message_id]=o.z;nuevos.push(m.message_id);b.push([o.h,m.message_id]);if(m.date){const off=m.date*1000-Date.now();DB.reloj=Math.abs(off)>5000?off:0}}
+        const prev=ix&&ix.k===K&&(ix.b||[])[i];if(prev&&prev[1]&&(prev[0]===o.h||(RT&&!trozoCambio(o.L,RT[i])))){b.push(prev);usados.add(prev[1]);continue}
+        if(PD.h[o.h]){b.push([o.h,PD.h[o.h]]);continue}
+        const m=await tg('sendMessage',{chat_id:c.chat,text:o.z,disable_notification:true});chCache()[m.message_id]=o.z;PD.h[o.h]=m.message_id;pendGuardar();b.push([o.h,m.message_id]);if(m.date){const off=m.date*1000-Date.now();DB.reloj=Math.abs(off)>5000?off:0}}
       const msg=await tg('sendMessage',{chat_id:c.chat,text:'DG2'+JSON.stringify({k:K,b,from:DB.deviceName||'móvil',at:Date.now()}),disable_notification:true});
       paso='comprobar el canal';const pm2=(await tg('getChat',{chat_id:c.chat})).pinned_message;
-      if(esIndice(pm2)&&(!pm||pm2.message_id!==pm.message_id)){nuevos.concat(msg.message_id).forEach(id=>tg('deleteMessage',{chat_id:c.chat,message_id:id}).catch(()=>{}));
+      if(esIndice(pm2)&&(!pm||pm2.message_id!==pm.message_id)){tg('deleteMessage',{chat_id:c.chat,message_id:msg.message_id}).catch(()=>{});
         pm=pm2;paso='bajar los datos';({d:remote,ix}=await bajarIndice(c,pm2));unir(remote);continue}
       paso='fijar los datos';await tg('pinChatMessage',{chat_id:c.chat,message_id:msg.message_id,disable_notification:true});
       if(pm)tg('deleteMessage',{chat_id:c.chat,message_id:pm.message_id}).catch(()=>{});
       if(ix)(ix.b||[]).forEach(([h,id])=>{if(id&&!usados.has(id))tg('deleteMessage',{chat_id:c.chat,message_id:id}).catch(()=>{})});
-      remote=datosExport();subido=true;break}
+      const enUso=new Set(b.map(x=>x[1]));Object.values(PD.h).forEach(id=>{if(!enUso.has(id))tg('deleteMessage',{chat_id:c.chat,message_id:id}).catch(()=>{})});PD.k=0;PD.h={};pendGuardar();
+      remote=datosExport();subido=true;ULTSUB=Date.now();break}
     DB.lastExport=Date.now();DB.cambios={};DB.lastSync=Date.now();DB.syncError='';
     if(remote&&!faltaEnRemoto(remote))DB.estable={ts:reloj(),huella:huella(),cuando:Date.now()};
     save();LASTSYNC=Date.now();render();
     if(tarde)toast(`Llegaron ${tarde} movimientos atrasados de otro móvil: el inventario se recalculó en su orden.`);
     else if(manual||n)toast(n?`Sincronizado: ${n} ${n===1?'cambio recibido':'cambios recibidos'}`:subido?'Sincronizado: tus cambios ya están en el canal':'Todo al día')}
-  catch(e){if(manual)toast('No se pudo '+paso+'. '+(String(e.message||e).slice(0,80)));DB.syncError=paso+': '+String(e.message||e).slice(0,120);save()}
+  catch(e){
+    if(e.espera){PAUSA=Date.now()+e.espera*1000+1000;ULTSUB=Date.now();setTimeout(()=>syncNow(false),e.espera*1000+1500);if(manual)toast(`Telegram pidió esperar ${e.espera} s. Se sincroniza solo después.`);DB.syncError='';save();return}
+    if(manual)toast('No se pudo '+paso+'. '+(String(e.message||e).slice(0,80)));DB.syncError=paso+': '+String(e.message||e).slice(0,120);save()}
   finally{SYNCING=false;if(SYNCPEND){SYNCPEND=false;setTimeout(()=>syncNow(false),1000)}}}
 let SYNCT=null;function syncPronto(){if(!syncOn())return;clearTimeout(SYNCT);SYNCT=setTimeout(()=>syncNow(false),3000)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&syncOn()&&Date.now()-LASTSYNC>15000)syncNow(false)});
@@ -936,8 +975,8 @@ function exportar(){
 }
 function merge(d){
   let n=0;
-  COLS.forEach(c=>(d[c]||[]).forEach(rec=>{if(!rec||!rec.id)return;verHora(rec.updatedAt);const i=DB[c].findIndex(x=>x.id===rec.id);if(i<0){DB[c].push(rec);sombra(c,rec);n++}else{const cur=DB[c][i],u=unirReg(cur,rec);if(JSON.stringify(u)!==JSON.stringify(cur)){DB[c][i]=u;sombra(c,u);n++}}}));
-  {const cl=DB.config.cierre,cr=d.config&&d.config.cierre;if(d.config&&(d.config.updatedAt||0)>(DB.config.updatedAt||0)){DB.config=d.config;n++}const best=[cl,cr].filter(Boolean).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];if(best&&(!DB.config.cierre||DB.config.cierre.ts!==best.ts)){DB.config.cierre=best;n++}}
+  COLS.forEach(c=>(d[c]||[]).forEach(rec=>{if(!rec||!rec.id)return;verHora(rec.updatedAt);const i=DB[c].findIndex(x=>x.id===rec.id);if(i<0){DB[c].push(rec);sombra(c,rec);n++}else{const cur=DB[c][i],u=unirReg(cur,rec);if(canon(u)!==canon(cur)){DB[c][i]=u;sombra(c,u);n++}}}));
+  {const cl=DB.config.cierre,cr=d.config&&d.config.cierre;if(d.config&&Object.keys(d.config).length){verHora(d.config.updatedAt);const u=unirReg({...DB.config,id:'cfg'},{...d.config,id:'cfg'});delete u.id;if(canon(u)!==canon(DB.config)){DB.config=u;n++}}const best=[cl,cr].filter(Boolean).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];if(best&&(!DB.config.cierre||DB.config.cierre.ts!==best.ts)){DB.config.cierre=best;n++}}
   if(DB.config.cierre)n+=aplicarCierre();
   return n;
 }
@@ -1030,6 +1069,8 @@ const A={
   modLine:i=>openMod(+i),
   modPrecio:v=>{MOD.pre=v;const el=$('#m_pre');if(el)el.value=v;renderModRes()},
   modAdd:()=>{MOD.filas.push({o:null,i:'',c:''});renderMod()},
+  modRest:k=>{const f=MOD.filas[+k];if(f&&f.o){f.i=f.o;const b=MOD.base.find(r=>r.insumoId===f.o);if(b)f.c=num(b.cantidad)}renderMod()},
+  modUnq:o=>{MOD.quit=MOD.quit.filter(x=>x!==o);const b=MOD.base.find(r=>r.insumoId===o);MOD.filas.push({o,i:o,c:b?num(b.cantidad):''});renderMod()},
   modDel:k=>{const f=MOD.filas.splice(+k,1)[0];if(f&&f.o&&!MOD.quit.includes(f.o)&&!MOD.filas.some(x=>x.o===f.o))MOD.quit.push(f.o);renderMod()},
   modSave:()=>{const it=D.items[MOD.li];if(!it)return;
     if(MOD.filas.some(f=>f.i&&!(num(f.c)>0))&&!confirm('Hay insumos sin cantidad: no se descontarán del inventario. ¿Guardar igual?'))return;
@@ -1107,7 +1148,7 @@ const A={
   delRec:i=>{D.receta.splice(+i,1);renderRec()},
   saveProd:()=>{D.nombre=val('p_nom').trim();if(!D.nombre)return toast('Falta el nombre');D.piezas=num(val('p_pz'))>0?num(val('p_pz')):1;D.pieza=val('p_pzn').trim();D.precio=num(val('p_pre'));D.moneda=val('p_mon');D.rinde=num(val('p_rin'))>0?num(val('p_rin')):1;D.receta=D.receta.filter(r=>r.insumoId&&num(r.cantidad)>0).map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)}));put('productos',D);closeSheet();render()},
   delProd:id=>{if(!confirm('¿Eliminar este dulce del catálogo? Los pedidos viejos no cambian.'))return;remove('productos',id);closeSheet();render()},
-  saveTasa:()=>{const t=num(val('s_tasa'));if(t<=0)return toast('Escribe una tasa válida');DB.config={...DB.config,tasa:t,updatedAt:Date.now()};save();render();toast('Tasa guardada')},
+  saveTasa:()=>{const t=num(val('s_tasa'));if(t<=0)return toast('Escribe una tasa válida');cfgSet({tasa:t});render();toast('Tasa guardada')},
   saveDev:()=>{DB.deviceName=val('s_dev').trim();save();toast('Nombre guardado')},
   exportar:()=>syncOn()?syncNow(true):exportar(),
   importar:()=>$('#imp').click(),
@@ -1131,10 +1172,10 @@ document.addEventListener('click',e=>{
 });
 function onEdit(e){
   const t=e.target;
-  if(t.id==='s_base'&&e.type==='change'){DB.config={...DB.config,base:t.value,updatedAt:Date.now()};save();toast('Guardado');return}
-  if(t.id==='s_auto'&&e.type==='change'){DB.config={...DB.config,autoPrep:t.checked,updatedAt:Date.now()};save();toast(t.checked?'Descuento automático activado':'Descuento automático desactivado');return}
-  if(t.id==='s_ind'&&e.type==='change'){DB.config={...DB.config,indirectos:num(t.value),updatedAt:Date.now()};save();toast('Indirectos: '+fmt(num(t.value))+'%');return}
-  if(t.id==='s_cost'&&e.type==='change'){DB.config={...DB.config,costeo:t.value,updatedAt:Date.now()};save();toast('Guardado')}
+  if(t.id==='s_base'&&e.type==='change'){cfgSet({base:t.value});toast('Guardado');return}
+  if(t.id==='s_auto'&&e.type==='change'){cfgSet({autoPrep:t.checked});toast(t.checked?'Descuento automático activado':'Descuento automático desactivado');return}
+  if(t.id==='s_ind'&&e.type==='change'){cfgSet({indirectos:num(t.value)});toast('Indirectos: '+fmt(num(t.value))+'%');return}
+  if(t.id==='s_cost'&&e.type==='change'){cfgSet({costeo:t.value});toast('Guardado')}
   if(t.id==='k_ins'){const o=t.value==='__otro';$('#k_descBox').style.display=o?'':'none';$('#k_canBox').style.visibility=o?'hidden':'';$('#k_nsBox').style.display=o?'none':'flex';$('#k_nsTip').style.display=o?'none':''}
   if(t.id==='tq'){state.tq=t.value;$('#xlsBox').innerHTML=htmlTabla();return}
   if(!D)return;
@@ -1143,7 +1184,7 @@ function onEdit(e){
   if(t.id==='f_tipo')D._tipoTocado=1;
   if(MOD&&t.dataset.mi!==undefined){const f=MOD.filas[+t.dataset.mi];if(t.dataset.f==='i'){f.i=t.value;if(e.type==='change')renderMod()}else{f.c=t.value;renderModRes()}return}
   if(MOD&&t.id==='m_pre'){MOD.pre=t.value;renderModRes();return}
-  if(MOD&&t.id==='m_can'){MOD.can=t.value;return}
+  if(MOD&&t.id==='m_can'){MOD.can=t.value;renderModRes();return}
   if(t.dataset.li!==undefined){D.items[+t.dataset.li][t.dataset.f]=num(t.value);renderTot();if(t.dataset.f==='cantidad')syncPgrid();return}
   if(t.dataset.pq!==undefined){if(e.type==='input'){setQty(t.dataset.pq,Math.round(num(t.value)));syncPgrid(t)}return}
   if(t.dataset.pi!==undefined){const r=D.receta[+t.dataset.pi];if(t.dataset.f==='insumoId'){r.insumoId=t.value;if(e.type==='change')renderPrepRec()}else{r.cantidad=t.value;renderRcost()}return}
