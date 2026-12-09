@@ -104,6 +104,8 @@ th{color:var(--muted);font-weight:700;font-size:12px}
 .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff7ee;padding:12px 18px;border-radius:14px;font-size:14px;display:none;z-index:30;max-width:90%;text-align:center}
 h2{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:22px;margin:6px 0 12px}
 h3{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:17px;margin:18px 0 8px}
+.row.bad b{color:var(--bad)}
+.lk{border:0;background:none;color:var(--brand);font:800 12.5px 'Nunito Sans',system-ui,sans-serif;padding:3px 0 0;text-align:left}
 .line{display:grid;grid-template-columns:1fr 64px 86px 28px;gap:6px;align-items:center;margin-bottom:6px}
 .line input,.line select{padding:9px}
 .x{border:0;background:none;color:var(--bad);font-size:22px;padding:0;min-width:28px;min-height:28px}
@@ -264,7 +266,7 @@ const state={v:'pedidos',f:'proximos',r:'sem'};
 let D=null;
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
 function sheet(h){$('#sheetIn').innerHTML=h;$('#sheet').classList.add('open');$('#sheetIn').scrollTop=0}
-function closeSheet(){$('#sheet').classList.remove('open');$('#sheetIn').innerHTML='';D=null}
+function closeSheet(){$('#sheet').classList.remove('open');$('#sheetIn').innerHTML='';D=null;MOD=null}
 function setv(id,v){const e=document.getElementById(id);if(e)e.value=v??''}
 function val(id){const e=document.getElementById(id);return e?e.value:''}
 function insOptions(sel,soloBase,excluir){return live('insumos').filter(x=>(!soloBase||!x.prep)&&x.id!==excluir).sort(byName).map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${x.prep?'🥣 ':''}${esc(x.nombre)} (${x.unidad})</option>`).join('')}
@@ -367,14 +369,14 @@ function renderPgrid(){
   const ps=live('productos').sort(byPrecio).filter(p=>!qf||norm(p.nombre).includes(norm(qf))||pQty(p.id));
   $('#pgrid').innerHTML=ps.map(p=>{const n=pQty(p.id);return `<div class="prow${n?' on':''}" data-row="${p.id}"><div class="pn"><b>${esc(p.nombre)}</b><span class="muted">${num(p.precio)?fmt(priceIn(p,D.moneda,tasaD()))+' '+D.moneda:'sin precio'}</span></div><div class="step"><button data-a="subProd" data-id="${p.id}" aria-label="menos">−</button><input data-pq="${p.id}" inputmode="numeric" placeholder="0" value="${n||''}"><button data-a="addProd" data-id="${p.id}" aria-label="más">+</button></div></div>`}).join('')||'<p class="muted">Agrega dulces en Catálogo.</p>';
 }
-const pQty=id=>D.items.filter(i=>i.productoId===id&&!i.custom&&!i.insumo).reduce((s,i)=>s+num(i.cantidad),0);
-function setQty(id,q){const p=byId('productos',id);q=Math.max(0,q);const ex=D.items.find(i=>i.productoId===id&&!i.custom&&!i.insumo);
+const pQty=id=>D.items.filter(i=>i.productoId===id&&!i.custom&&!i.insumo&&!i.mod).reduce((s,i)=>s+num(i.cantidad),0);
+function setQty(id,q){const p=byId('productos',id);q=Math.max(0,q);const ex=D.items.find(i=>i.productoId===id&&!i.custom&&!i.insumo&&!i.mod);
   if(ex){if(q>0)ex.cantidad=q;else D.items.splice(D.items.indexOf(ex),1)}
   else if(q>0)D.items.push({productoId:id,nombre:p.nombre,cantidad:q,precio:priceIn(p,D.moneda,tasaD()),costo:costoProducto(p).cost,costoMon:B(),receta:p.receta.map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)/rinde(p)}))});
   renderLines()}
 function syncPgrid(skip){document.querySelectorAll('#pgrid [data-pq]').forEach(el=>{const n=pQty(el.dataset.pq);if(el!==skip)el.value=n||'';el.closest('.prow').classList.toggle('on',!!n)})}
 function renderLines(){
-  $('#lines').innerHTML=D.items.length?D.items.map((it,i)=>`<div class="line"><div><b style="font-size:14px">${esc(it.nombre)}</b>${it.custom?'<div class="muted">personalizado</div>':it.insumo?'<div class="muted">insumo suelto</div>':it.deco?'<div class="muted">decoración</div>':''}</div><input inputmode="decimal" value="${it.cantidad}" data-li="${i}" data-f="cantidad"><input inputmode="decimal" value="${it.precio}" data-li="${i}" data-f="precio"><button class="x" data-a="delLine" data-id="${i}">×</button></div>`).join('')+`<div class="muted">Columnas: cantidad · precio por unidad (${D.moneda})</div>`:'<p class="muted">Toca un dulce de arriba para añadirlo.</p>';
+  $('#lines').innerHTML=D.items.length?D.items.map((it,i)=>`<div class="line"><div><b style="font-size:14px">${esc(it.nombre)}</b>${it.mod?'':it.custom?'<div class="muted">personalizado</div>':it.insumo?'<div class="muted">insumo suelto</div>':it.deco?'<div class="muted">decoración</div>':''}${it.insumo||it.deco?'':`<button class="lk" data-a="modLine" data-id="${i}">✏️ Cambiar</button>`}</div><input inputmode="decimal" value="${it.cantidad}" data-li="${i}" data-f="cantidad"><input inputmode="decimal" value="${it.precio}" data-li="${i}" data-f="precio"><button class="x" data-a="delLine" data-id="${i}">×</button></div>`).join('')+`<div class="muted">Columnas: cantidad · precio por unidad (${D.moneda})</div>`:'<p class="muted">Toca un dulce de arriba para añadirlo.</p>';
   renderTot();
 }
 function renderTot(){
@@ -395,6 +397,44 @@ function openCustom(){
   <div class="row" style="margin-top:10px"><button class="btn sec" data-a="closeCustom">Quitar</button><button class="btn" style="flex:1" data-a="addCustom">Añadir al pedido</button></div></div>`;
   $('#c_nom').focus();
 }
+
+/* ----- cambiar un dulce dentro del pedido: otro relleno, insumo extra, otro precio ----- */
+let MOD=null;
+function recBase(it){const p=it.productoId&&byId('productos',it.productoId);return p&&!it.custom?p.receta.map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)/rinde(p)})):(it.receta||[]).map(r=>({...r}))}
+function openMod(li){const it=D.items[li];
+  MOD={li,base:it.recetaBase||recBase(it),filas:it.filas?it.filas.map(f=>({...f})):(it.receta||[]).map(r=>({o:r.insumoId,i:r.insumoId,c:num(r.cantidad)})),quit:[...(it.quitados||[])],nombreBase:it.nombreBase||it.nombre,pre:it.precio,can:it.cantidad};
+  const p=it.productoId&&!it.custom&&byId('productos',it.productoId);
+  MOD.c0=p?costoProducto(p).cost:(it.recetaBase?costoReceta(it.recetaBase).cost*(1+IND()/100):itemCost(it,B(),tasaD()));
+  MOD.p0=p?priceIn(p,D.moneda,tasaD()):num(it.mod?(it.precioBase??it.precio):it.precio);
+  renderMod();$('#customBox').scrollIntoView({block:'nearest'})}
+function modCambios(){const N=id=>{const x=byId('insumos',id);return x?x.nombre:'?'},L=[];
+  MOD.filas.forEach(f=>{if(!f.i)return;if(!f.o)L.push('+ '+N(f.i));else if(f.i!==f.o)L.push(N(f.i)+' en vez de '+N(f.o))});
+  MOD.quit.forEach(o=>L.push('sin '+N(o)));return L}
+const modReceta=()=>MOD.filas.filter(f=>f.i&&num(f.c)>0).map(f=>({insumoId:f.i,cantidad:num(f.c)}));
+function renderMod(){
+  $('#customBox').innerHTML=`<div class="card" style="margin-top:8px"><b>✏️ Cambiar: ${esc(MOD.nombreBase)}</b>
+  <p class="muted help">Para cambiar el relleno, toca el insumo y elige el otro. Las cantidades son para 1 unidad. El inventario descuenta lo que quede aquí.</p>
+  ${MOD.filas.map((f,k)=>{const x=byId('insumos',f.i);return `<div class="line" style="grid-template-columns:1fr 78px 26px 28px"><select data-mi="${k}" data-f="i"><option value="">Elegir…</option>${insOptions(f.i)}</select><input inputmode="decimal" value="${f.c===''?'':Math.round(num(f.c)*1000)/1000}" data-mi="${k}" data-f="c"><span class="muted">${x?x.unidad:''}</span><button class="x" data-a="modDel" data-id="${k}">×</button></div>`}).join('')||'<p class="muted">Este dulce no tiene receta.</p>'}
+  <button class="btn sec sm" data-a="modAdd">+ Añadir insumo extra</button>
+  <div class="grid2" style="margin-top:10px"><div><label>Precio por unidad (${D.moneda})</label><input id="m_pre" inputmode="decimal" value="${MOD.pre}"></div><div><label>¿Cuántos van así?</label><input id="m_can" inputmode="decimal" value="${MOD.can}"></div></div>
+  <div id="modRes" style="margin-top:10px"></div>
+  <div class="row" style="margin-top:10px"><button class="btn sec" data-a="closeCustom">Cancelar</button><button class="btn" style="flex:1" data-a="modSave">Guardar cambio</button></div></div>`;
+  renderModRes()}
+/* precio sugerido: mismo % de ganancia que el dulce normal, o la misma ganancia en dinero */
+function sugerido(v){const m=D.moneda,paso=m==='CUP'?10:0.1;return Math.ceil(v/paso-1e-9)*paso}
+function renderModRes(){if(!$('#modRes'))return;const ch=modCambios(),cr=costoReceta(modReceta()),t=tasaD(),m=D.moneda;
+  const enM=x=>conv(x,B(),m,t),c1=enM(cr.cost*(1+IND()/100)),c0=enM(MOD.c0),p0=num(MOD.p0),g0=p0-c0,pct=p0>0?g0/p0:0,pr=num(MOD.pre),g=pr-c1;
+  const sPct=pct>0&&pct<1?sugerido(c1/(1-pct)):0,sDin=sugerido(c1+g0),f=x=>fmt(x)+' '+m,dif=c1-c0;
+  const fila=(a,b,cls='')=>`<div class="row between ${cls}"><span>${a}</span><b>${b}</b></div>`;
+  $('#modRes').innerHTML=`${ch.length?'<div style="margin-bottom:8px">Saldrá así: <b>'+esc(MOD.nombreBase+' · '+ch.join(', '))+'</b></div>':''}
+  <div class="card" style="margin:0;padding:12px 14px;background:var(--bg);box-shadow:none">
+  ${fila('Costo normal',f(c0),'muted')}${fila('Costo con el cambio',f(c1)+(Math.abs(dif)>0.004?` <span class="muted">(${dif>0?'+':''}${fmt(dif)})</span>`:''))}
+  ${p0>0?fila('Precio normal',`${f(p0)} · ganancia ${fmt(pct*100,0)}%`,'muted'):''}
+  ${sPct?`<div class="row between" style="margin-top:8px"><span>Para ganar el mismo ${fmt(pct*100,0)}%</span><button class="btn sec sm" data-a="modPrecio" data-id="${sPct}">${f(sPct)}</button></div>`:''}
+  ${p0>0&&Math.abs(sDin-sPct)>0.001?`<div class="row between" style="margin-top:6px"><span>Para ganar lo mismo (${f(g0)})</span><button class="btn sec sm" data-a="modPrecio" data-id="${sDin}">${f(sDin)}</button></div>`:''}
+  ${pr>0?fila('Con tu precio',`ganas ${f(g)} · ${fmt(g/pr*100,0)}%`,g<0?'bad':''):''}
+  ${cr.faltan.length?`<div class="muted" style="color:var(--warn);margin-top:6px">Sin precio, no cuentan en el costo: ${esc(cr.faltan.join(', '))}</div>`:''}
+  ${m!==B()&&!t?'<div class="muted" style="color:var(--warn)">Falta la tasa del pedido para convertir.</div>':''}</div>`}
 
 function openDeco(){
   $('#customBox').innerHTML=`<div class="card" style="margin-top:8px"><b>🎀 Decoración personalizada</b>
@@ -781,7 +821,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='8 dic 2026 · logo nuevo';
+const APP_VER='9 dic 2026 · precio sugerido';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -986,7 +1026,20 @@ const A={
   addInsLine:()=>{const ins=byId('insumos',val('x_ins'));if(!ins)return toast('Elige un insumo');const q=num(val('x_can'));if(q<=0)return toast('Pon la cantidad');
     D.items.push({productoId:null,insumo:true,nombre:ins.nombre,cantidad:q,precio:num(val('x_pre')),costo:unitCost(ins)||0,costoMon:B(),receta:[{insumoId:ins.id,cantidad:1}]});
     $('#customBox').innerHTML='';renderLines();renderPgrid()},
-  closeCustom:()=>{$('#customBox').innerHTML=''},
+  closeCustom:()=>{$('#customBox').innerHTML='';MOD=null},
+  modLine:i=>openMod(+i),
+  modPrecio:v=>{MOD.pre=v;const el=$('#m_pre');if(el)el.value=v;renderModRes()},
+  modAdd:()=>{MOD.filas.push({o:null,i:'',c:''});renderMod()},
+  modDel:k=>{const f=MOD.filas.splice(+k,1)[0];if(f&&f.o&&!MOD.quit.includes(f.o)&&!MOD.filas.some(x=>x.o===f.o))MOD.quit.push(f.o);renderMod()},
+  modSave:()=>{const it=D.items[MOD.li];if(!it)return;
+    if(MOD.filas.some(f=>f.i&&!(num(f.c)>0))&&!confirm('Hay insumos sin cantidad: no se descontarán del inventario. ¿Guardar igual?'))return;
+    const rec=modReceta(),ch=modCambios(),total=num(it.cantidad);let n=num(MOD.can);if(!(n>0))return toast('Pon cuántos van así');if(n>total)n=total;
+    const recCambio=JSON.stringify(rec)!==JSON.stringify((it.receta||[]).map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)})));
+    const nuevo={...it,precio:num(MOD.pre),cantidad:n,precioBase:num(MOD.p0)};
+    if(ch.length||recCambio||n<total){Object.assign(nuevo,{mod:true,nombreBase:MOD.nombreBase,recetaBase:MOD.base,filas:MOD.filas.filter(f=>f.i).map(f=>({o:f.o,i:f.i,c:num(f.c)})),quitados:MOD.quit,receta:rec,nombre:MOD.nombreBase+(ch.length?' · '+ch.join(', '):'')});
+      if(recCambio){nuevo.costo=costoReceta(rec).cost*(1+IND()/100);nuevo.costoMon=B()}}
+    if(n<total){it.cantidad=total-n;D.items.splice(MOD.li+1,0,nuevo)}else D.items[MOD.li]=nuevo;
+    MOD=null;$('#customBox').innerHTML='';syncPgrid();renderLines();toast('Cambio guardado en el pedido')},
   addCustom:()=>{const nom=val('c_nom').trim();if(!nom)return toast('Escribe qué es');const base=byId('productos',val('c_base')),fac=num(val('c_fac'))||1,man=num(val('c_cos'));
     D.items.push({productoId:null,custom:true,nombre:nom,cantidad:num(val('c_can'))||1,precio:num(val('c_pre')),costo:man>0?man:base?fac*costoProducto(base).cost:0,costoMon:B(),receta:base?base.receta.map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)*fac/rinde(base)})):[]});
     $('#customBox').innerHTML='';renderLines();renderPgrid()},
@@ -1088,11 +1141,14 @@ function onEdit(e){
   if(t.id==='pbus'){renderPgrid();return}
   if(t.id==='f_cli'){cliMatch();return}
   if(t.id==='f_tipo')D._tipoTocado=1;
+  if(MOD&&t.dataset.mi!==undefined){const f=MOD.filas[+t.dataset.mi];if(t.dataset.f==='i'){f.i=t.value;if(e.type==='change')renderMod()}else{f.c=t.value;renderModRes()}return}
+  if(MOD&&t.id==='m_pre'){MOD.pre=t.value;renderModRes();return}
+  if(MOD&&t.id==='m_can'){MOD.can=t.value;return}
   if(t.dataset.li!==undefined){D.items[+t.dataset.li][t.dataset.f]=num(t.value);renderTot();if(t.dataset.f==='cantidad')syncPgrid();return}
   if(t.dataset.pq!==undefined){if(e.type==='input'){setQty(t.dataset.pq,Math.round(num(t.value)));syncPgrid(t)}return}
   if(t.dataset.pi!==undefined){const r=D.receta[+t.dataset.pi];if(t.dataset.f==='insumoId'){r.insumoId=t.value;if(e.type==='change')renderPrepRec()}else{r.cantidad=t.value;renderRcost()}return}
   if(t.dataset.ri!==undefined){const r=D.receta[+t.dataset.ri];if(t.dataset.f==='insumoId'){r.insumoId=t.value;if(e.type==='change')renderRec()}else{r.cantidad=t.value;renderPcost()}return}
-  if(t.id==='f_tasa'&&e.type==='change'&&D.items.length){D.items.forEach(i=>{const p=i.productoId&&!i.custom&&byId('productos',i.productoId);if(p&&p.moneda!==D.moneda)i.precio=priceIn(p,D.moneda,tasaD())});renderLines();renderPgrid()}
+  if(t.id==='f_tasa'&&e.type==='change'&&D.items.length){D.items.forEach(i=>{const p=i.productoId&&!i.custom&&!i.mod&&byId('productos',i.productoId);if(p&&p.moneda!==D.moneda)i.precio=priceIn(p,D.moneda,tasaD())});renderLines();renderPgrid()}
   if(t.id==='f_aj'||t.id==='f_tasa'||t.id==='f_quien')renderTot();
   if(t.id==='p_pre'||t.id==='p_mon'||t.id==='p_rin')renderPcost();
   if(t.id==='r_rin'||t.id==='r_uni')renderRcost();
