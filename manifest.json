@@ -1,9 +1,10 @@
 {
+ "id": "./",
  "name": "Dulce Gustito",
  "short_name": "Dulce Gustito",
  "description": "Pedidos, cocina, insumos y cuentas de Dulce Gustito",
- "start_url": "./",
- "scope": "./",
+ "start_url": "./index.html",
+ "scope": "./index.html",
  "display": "standalone",
  "orientation": "portrait",
  "background_color": "#fbf4ea",
@@ -24,7 +25,7 @@
   }
  ],
  "share_target": {
-  "action": "./?compartido",
+  "action": "./index.html?compartido",
   "method": "POST",
   "enctype": "multipart/form-data",
   "params": {

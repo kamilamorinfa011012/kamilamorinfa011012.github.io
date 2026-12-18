@@ -1,6 +1,6 @@
 // Dulce Gustito: guarda la app en el teléfono para que abra sin internet
 // y descarga la versión nueva en segundo plano cuando hay conexión.
-const C = 'dulcegustito-v5';
+const C = 'dulcegustito-v6';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS)));
@@ -18,12 +18,14 @@ self.addEventListener('fetch', e => {
         const fd = await r.formData(); const f = fd.get('archivo');
         if (f) { const c = await caches.open('dg-share'); await c.put('compartido', new Response(await f.text())); }
       } catch (err) {}
-      return Response.redirect('./?recibido=1', 303);
+      return Response.redirect('./index.html?recibido=1', 303);
     })());
     return;
   }
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
+  // Las otras apps de esta cuenta (cada una en su carpeta, como /Caja-kamila/) no son de Dulce Gustito: no tocarlas
+  if (u.origin === location.origin && u.pathname.indexOf('/', 1) !== -1) return;
   // Letras de Google Fonts: se guardan para que la app se vea igual sin internet
   if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.open(C).then(async c => {
