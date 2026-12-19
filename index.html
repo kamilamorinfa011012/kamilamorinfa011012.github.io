@@ -137,6 +137,27 @@ header .row:first-child>div{min-width:0}
 header.compact h1{display:none}header.compact small{font-size:14px;font-weight:700;color:var(--ink);white-space:normal;line-height:1.2}
 header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn{white-space:nowrap}
+/* pulido: respuesta al tocar y movimiento */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1)}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,label,summary,.av,.chip{touch-action:manipulation}
+button,.chip,nav,.tag,.pct{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.btn,.chip,.hbtn,nav button,.pbtn,.step button,.qbtn,.x{transition:transform 160ms var(--ease-out),background-color 160ms ease,color 160ms ease}
+.btn:active:not(:disabled),.chip:active,.hbtn:active,.pbtn:active,.step button:active,.qbtn:active{transform:scale(.97)}
+nav button:active{transform:scale(.94)}
+.x:active{transform:scale(.9)}
+.lk{transition:opacity 120ms ease}.lk:active{opacity:.6}
+.av{transition:background-color 120ms ease}.av:active{background:var(--brand2)}
+.mas-op summary{transition:opacity 120ms ease}.mas-op summary:active{opacity:.6}
+.sheet{transition:background-color 220ms ease}
+.sheet .in{max-height:94dvh;overscroll-behavior:contain;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px));transition:transform 340ms var(--ease-drawer)}
+@starting-style{.sheet.open{background:rgba(60,18,3,0)}.sheet.open .in{transform:translateY(100%)}}
+.sheet.out{background:rgba(60,18,3,0);pointer-events:none;transition-duration:180ms}.sheet.out .in{transform:translateY(100%);transition:transform 210ms var(--ease-out)}
+.toast{transition:opacity 400ms ease,transform 400ms ease}
+@starting-style{.toast{opacity:0;transform:translate(-50%,12px)}}
+.toast.bye{opacity:0;transform:translate(-50%,6px);transition-duration:200ms}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0ms!important;animation:none!important}.sheet.out .in,.toast.bye{transform:none}}
 </style>
 </head>
 <body>
@@ -275,9 +296,9 @@ function bajos(){const s=stocks();return live('insumos').filter(i=>num(i.minimo)
 /* ---------- interfaz ---------- */
 const state={v:'pedidos',f:'proximos',r:'sem'};
 let D=null;
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
-function sheet(h){$('#sheetIn').innerHTML=h;$('#sheet').classList.add('open');$('#sheetIn').scrollTop=0}
-function closeSheet(){$('#sheet').classList.remove('open');$('#sheetIn').innerHTML='';D=null;MOD=null}
+function toast(m){const t=$('#toast');clearTimeout(toast.h);clearTimeout(toast.g);t.classList.remove('bye');t.textContent=m;t.style.display='block';toast.h=setTimeout(()=>{t.classList.add('bye');toast.g=setTimeout(()=>{t.style.display='none';t.classList.remove('bye')},200)},2600)}
+function sheet(h){clearTimeout(closeSheet.h);const s=$('#sheet');s.classList.remove('out');$('#sheetIn').innerHTML=h;s.classList.add('open');$('#sheetIn').scrollTop=0}
+function closeSheet(){const s=$('#sheet');D=null;MOD=null;clearTimeout(closeSheet.h);if(!s.classList.contains('open')){$('#sheetIn').innerHTML='';return}s.classList.add('out');closeSheet.h=setTimeout(()=>{s.classList.remove('open','out');$('#sheetIn').innerHTML=''},matchMedia('(prefers-reduced-motion: reduce)').matches?0:210)}
 function setv(id,v){const e=document.getElementById(id);if(e)e.value=v??''}
 function val(id){const e=document.getElementById(id);return e?e.value:''}
 function insOptions(sel,soloBase,excluir){return live('insumos').filter(x=>(!soloBase||!x.prep)&&x.id!==excluir).sort(byName).map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${x.prep?'🥣 ':''}${esc(x.nombre)} (${x.unidad})</option>`).join('')}
