@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="color-scheme" content="light">
 <meta name="theme-color" content="#fbf4ea">
 <link rel="manifest" href="app.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -139,7 +140,13 @@ header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:elli
 .btn{white-space:nowrap}
 /* pulido: respuesta al tocar y movimiento */
 :root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1)}
-html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+header{padding-top:calc(16px + env(safe-area-inset-top,0px))}
+:root{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.nuevaver{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+.xls{max-height:65dvh;overscroll-behavior:contain}
+nav{left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px))}
 button,label,summary,.av,.chip{touch-action:manipulation}
 button,.chip,nav,.tag,.pct{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .btn,.chip,.hbtn,nav button,.pbtn,.step button,.qbtn,.x{transition:transform 160ms var(--ease-out),background-color 160ms ease,color 160ms ease}
@@ -374,7 +381,7 @@ function openPedido(id,rapida){
   const R=!id&&rapida;
   D=o;
   sheet(`<h2>${R?'⚡ Venta rápida':(id?'Editar':'Nuevo')+' pedido'}</h2>${R?'<p class="muted help">Para lo que se vende al momento (por ejemplo, lo que sobró de una tanda). Queda como entregado y cobrado hoy.</p>':''}
-  <label>Cliente</label><input id="f_cli" autocomplete="off" list="clis"><datalist id="clis">${clientes().map(c=>`<option value="${esc(c.cliente)}">`).join('')}</datalist><div class="muted" id="cliHint" style="margin-top:4px"></div>
+  <label>Cliente</label><input id="f_cli" autocomplete="off" list="clis" autocapitalize="words"><datalist id="clis">${clientes().map(c=>`<option value="${esc(c.cliente)}">`).join('')}</datalist><div class="muted" id="cliHint" style="margin-top:4px"></div>
   <div class="grid2"><div ${R?'style="display:none"':''}><label>Teléfono</label><input id="f_tel" inputmode="tel"></div><div><label>Moneda de pago</label><select id="f_mon"><option>CUP</option><option>USD</option></select></div></div>
   <div class="grid2" ${R?'style="display:none"':''}><div><label>Día de entrega</label><input type="date" id="f_ent"></div><div><label>Hora</label><input type="time" id="f_hora"></div></div>
   <div class="grid2" ${R?'style="display:none"':''}><div><label>Entrega</label><select id="f_tipo"><option value="domicilio">A domicilio</option><option value="recoge">Lo recogen</option></select></div><div><label>Dirección</label><input id="f_dir" autocomplete="off"></div></div>
@@ -885,7 +892,7 @@ V.ajustes=()=>{
   <div class="card"><b>🔄 Sincronización automática</b>
   ${syncOn()?`<p style="margin:6px 0">Activada. Los cambios se suben y se bajan solos cuando hay internet.</p><p class="muted" style="margin:0 0 8px">Última vez: ${DB.lastSync?new Date(DB.lastSync).toLocaleString('es'):'todavía no'}${DB.syncError?`<br><span style="color:var(--bad)">Último error: ${esc(DB.syncError)}</span>`:''}</p>
     <div class="row"><button class="btn" style="flex:1" data-a="syncYa">Sincronizar ahora</button><button class="btn sec" data-a="syncOff">Desactivar</button></div>`
-  :`<p class="muted" style="margin:6px 0">Para no tener que enviar archivos al grupo. Pega aquí el código que te da el bot con /sincro en el canal de datos.</p><input id="s_sync" placeholder="dg1:…" autocomplete="off"><button class="btn block" style="margin-top:8px" data-a="syncSet">Activar</button>`}
+  :`<p class="muted" style="margin:6px 0">Para no tener que enviar archivos al grupo. Pega aquí el código que te da el bot con /sincro en el canal de datos.</p><input id="s_sync" placeholder="dg1:…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn block" style="margin-top:8px" data-a="syncSet">Activar</button>`}
   <p class="muted help">El bot guarda los datos en un canal privado de Telegram y cada móvil los baja y los sube solo. Si no hay internet, se guarda todo en el móvil y se sincroniza cuando vuelva. El código es secreto: solo para los móviles del negocio.</p></div>
   <div class="card"><b>📁 Cierre de año</b>
   ${DB.config.cierre?`<p class="muted" style="margin:6px 0">Último cierre: año ${esc(DB.config.cierre.anio)}, hasta el ${fdate(DB.config.cierre.fecha)}.</p>`:''}
