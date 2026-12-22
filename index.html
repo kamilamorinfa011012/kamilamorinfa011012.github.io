@@ -106,6 +106,7 @@ th{color:var(--muted);font-weight:700;font-size:12px}
 h2{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:22px;margin:6px 0 12px}
 h3{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:17px;margin:18px 0 8px}
 .row.bad b{color:var(--bad)}
+.mrowp{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-weight:400;margin:0}.mrowp input{width:22px;height:22px;flex:none}.warnrow{background:var(--warnbg);margin:0 -10px;padding:10px;border-radius:12px}
 .modbox{margin-top:10px;box-shadow:inset 0 0 0 2px var(--brand2)}
 .mrow{display:grid;grid-template-columns:1fr auto 28px;gap:6px 8px;align-items:center}
 .mrow select{grid-column:1/-1}.mq input{max-width:120px}
@@ -481,7 +482,7 @@ function renderModRes(){if(!$('#modRes'))return;const ch=modCambios(),cr=costoRe
   <div class="mgan${pr>0&&g<0?' neg':''}"><span>Ganancia por unidad</span><b>${pr>0?f(g)+' · '+fmt(g/pr*100,0)+'%':'pon un precio'}</b></div>
   ${pr>0&&can>1?`<div style="margin-top:6px">En total (${fmt(can)}): cobras <b>${f(pr*can)}</b> y ganas <b>${f(g*can)}</b></div>`:''}
   ${p0>0?`<div class="muted" style="margin-top:8px">Precio normal: ${f(p0)} (gana ${fmt(pct*100,0)}%)</div>`:''}
-  ${sPct||p0>0?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">${sPct?`<button class="btn sec sm" data-a="modPrecio" data-id="${sPct}">${f(sPct)} · mismo ${fmt(pct*100,0)}%</button>`:''}${p0>0&&Math.abs(sDin-sPct)>0.001?`<button class="btn sec sm" data-a="modPrecio" data-id="${sDin}">${f(sDin)} · misma ganancia</button>`:''}</div>`:''}
+  ${sPct||p0>0||METAG()?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">${(()=>{const sm=METAG()<100?sugerido(c1/(1-METAG()/100)):0;return sm&&Math.abs(sm-sPct)>0.001?`<button class="btn sec sm" data-a="modPrecio" data-id="${sm}">${f(sm)} · meta ${fmt(METAG(),0)}%</button>`:''})()}${sPct?`<button class="btn sec sm" data-a="modPrecio" data-id="${sPct}">${f(sPct)} · mismo ${fmt(pct*100,0)}%</button>`:''}${p0>0&&Math.abs(sDin-sPct)>0.001?`<button class="btn sec sm" data-a="modPrecio" data-id="${sDin}">${f(sDin)} · misma ganancia</button>`:''}</div>`:''}
   ${cr.faltan.length?`<div style="color:var(--warn);margin-top:6px;font-size:13px">Sin precio, no cuentan en el costo: ${esc(cr.faltan.join(', '))}</div>`:''}
   ${m!==B()&&!t?'<div style="color:var(--warn);font-size:13px">Falta la tasa del pedido para convertir.</div>':''}
   ${ch.length?`<div class="muted" style="margin-top:8px;font-size:13px">En el pedido saldrá: <b>${esc(MOD.nombreBase+' · '+ch.join(', '))}</b></div>`:''}</div>`}
@@ -657,18 +658,38 @@ function openConteo(){const s=stocks(),L=live('insumos').sort((a,b)=>(a.prep?1:0
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="saveConteo">Guardar conteo</button></div>`)}
 
 /* ----- Catálogo ----- */
+/* meta de ganancia para todos los dulces (sobre el precio, con los indirectos dentro del costo) */
+const METAG=()=>DB.config.margenMeta==null?45:num(DB.config.margenMeta);
+const metaDe=p=>p&&num(p.meta)>0?num(p.meta):METAG();
+const redPrecio=(v,mon)=>{const paso=mon==='CUP'?10:0.1;return Math.round(Math.ceil(v/paso-1e-9)*paso*100)/100};
+function precioMeta(p,m=metaDe(p)){const c=costoProducto(p);if(!p.receta.length||c.faltan.length||!(c.cost>0)||m>=100)return null;return redPrecio(conv(c.cost/(1-m/100),B(),p.moneda||'CUP',T()),p.moneda||'CUP')}
+function bajoMeta(){return live('productos').filter(p=>{const m=metaDe(p);if(!num(p.precio))return false;const c=costoProducto(p);if(!p.receta.length||c.faltan.length)return false;const pc=toBase(num(p.precio),p.moneda);return pc>0&&(pc-c.cost)/pc*100<m-0.05})}
+function openMeta(){const m=METAG(),L=bajoMeta().map(p=>{const nv=precioMeta(p),act=num(p.precio),c=costoProducto(p),pc=toBase(act,p.moneda);return {p,nv,act,pm:metaDe(p),pct:(pc-c.cost)/pc*100,mucho:nv>act*2}}).sort((a,b)=>(a.mucho-b.mucho)||(a.pct-b.pct));
+  sheet(`<h2>Precios con ${fmt(m,0)}% de ganancia</h2>
+  <p class="muted">Los dulces que ya llegan a su meta se quedan como están. A los que no, se les sube el precio justo para llegar. La meta general es ${fmt(m,0)}%; los dulces con su propio % usan el suyo. El costo incluye el ${fmt(IND())}% de indirectos.</p>
+  <div class="grid2"><div><label>Meta general (%)</label><input id="m_meta" inputmode="decimal" value="${m}"></div><div style="align-self:end"><button class="btn sec block" data-a="metaGuardar">Cambiar meta</button></div></div>
+  ${L.length?`<p style="margin-top:12px"><b>${L.length} dulce${L.length>1?'s':''} por debajo</b></p>`+L.map((x,k)=>`<label class="mrowp${x.mucho?' warnrow':''}"><input type="checkbox" data-mt="${x.p.id}" ${x.mucho?'':'checked'}>
+    <div style="flex:1;min-width:0"><b>${esc(x.p.nombre)}</b><div class="muted" style="font-size:13px">${x.pct<0?'cuesta más de lo que cobras':'gana '+fmt(x.pct,0)+'%'} → ${fmt(x.pm,0)}%${x.pm!==m?' (su meta)':''}${x.mucho?' · <span style="color:var(--bad)">subiría más del doble: revisa primero el costo de sus insumos</span>':''}</div></div>
+    <div style="text-align:right;white-space:nowrap"><span class="muted" style="text-decoration:line-through">${fmt(x.act)}</span><br><b>${fmt(x.nv)} ${x.p.moneda}</b></div></label>`).join('')
+  :`<p class="alert" style="margin-top:12px">Todos los dulces con receta y precio ya ganan ${fmt(m,0)}% o más.</p>`}
+  ${(()=>{const sin=live('productos').filter(p=>num(p.precio)&&(!p.receta.length||costoProducto(p).faltan.length)).length;return sin?`<p class="muted" style="font-size:13px">${sin} dulce${sin>1?'s':''} sin receta completa o con insumos sin precio no se pueden calcular.</p>`:''})()}
+  <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button>${L.length?`<button class="btn" style="flex:1" data-a="metaAplicar">Subir los marcados</button>`:''}</div>`)}
 V.catalogo=()=>{
   const ps=live('productos').sort(byPrecio);
-  return `<div class="row between"><h2>Catálogo</h2><button class="btn sm" data-a="newProd">+ Dulce</button></div><p class="muted help">Toca un dulce para poner su precio y su receta. La receta permite calcular el costo y descontar insumos.</p>`+ps.map(p=>{
+  const nb=bajoMeta().length,m=METAG();
+  return `<div class="row between"><h2>Catálogo</h2><button class="btn sm" data-a="newProd">+ Dulce</button></div><p class="muted help">Toca un dulce para poner su precio y su receta. La receta permite calcular el costo y descontar insumos.</p>
+  <div class="card row between" style="gap:10px"><div><b>Meta general de ganancia: ${fmt(m,0)}%</b><div class="muted" style="font-size:13px">${nb?`${nb} dulce${nb>1?'s':''} por debajo`:'Todos llegan a la meta'}</div></div><button class="btn ${nb?'':'sec '}sm" data-a="openMeta">${nb?'Ajustar precios':'Ver'}</button></div>`+ps.map(p=>{
     const c=costoProducto(p),pc=toBase(num(p.precio),p.moneda),g=pc-c.cost;
     const w=!num(p.precio)?'<span class="tag t-bad">Sin precio</span>':!p.receta.length?'<span class="tag t-pend">Sin receta</span>':c.faltan.length?'<span class="tag t-pend">Faltan precios de insumos</span>':'';
     const pct=pc?g/pc*100:0,ok=num(p.precio)&&p.receta.length&&!c.faltan.length;
-    return `<div class="card cprod" data-a="editProd" data-id="${p.id}"><div class="pn"><b>${esc(p.nombre)}</b><span class="muted">${num(p.precio)?fmt(num(p.precio))+' '+p.moneda:''}${rinde(p)!==1?` · rinde ${fmt(rinde(p))}`:''}</span></div>${ok?`<span class="pct ${pct>=30?'hi':pct>=15?'mid':'lo'}">${fmt(pct,0)}%</span>`:w}</div>`}).join('');
+    return `<div class="card cprod" data-a="editProd" data-id="${p.id}"><div class="pn"><b>${esc(p.nombre)}</b><span class="muted">${num(p.precio)?fmt(num(p.precio))+' '+p.moneda:''}${rinde(p)!==1?` · rinde ${fmt(rinde(p))}`:''}</span></div>${ok?`<span class="pct ${pct>=metaDe(p)-0.05?'hi':pct>=metaDe(p)-15?'mid':'lo'}">${fmt(pct,0)}%</span>`:w}</div>`}).join('');
 };
 function openProducto(id){
   D=id?JSON.parse(JSON.stringify(byId('productos',id))):{nombre:'',precio:'',moneda:'CUP',receta:[],rinde:1};
   sheet(`<h2>${id?'Editar':'Nuevo'} dulce</h2><label>Nombre</label><input id="p_nom">
-  <div class="grid2"><div><label>Precio de venta (por unidad)</label><input id="p_pre" inputmode="decimal"></div><div><label>Moneda</label><select id="p_mon"><option>CUP</option><option>USD</option></select></div></div>
+  <div class="grid2"><div><label>Ganancia que quiero (%)</label><input id="p_meta" inputmode="decimal" placeholder="${fmt(METAG(),0)} (la general)"></div><div><label>Moneda</label><select id="p_mon"><option>CUP</option><option>USD</option></select></div></div>
+  <label>Precio de venta (por unidad)</label><input id="p_pre" inputmode="decimal">
+  <p class="muted help">Escribe el % que quieres ganar y la app pone sola el precio (con el costo y los indirectos). Si cambias la receta, el precio se recalcula. Si lo dejas vacío, este dulce usa la meta general.</p>
   <div class="grid2"><div><label>Piezas que trae</label><input id="p_pz" inputmode="numeric" placeholder="1"></div><div><label>Nombre de las piezas</label><input id="p_pzn" placeholder="Ej: minidonitas"></div></div>
   <p class="muted help">Para el total en los mensajes de WhatsApp: 17 de "sueltas (3)" son 51 minidonitas. Los dulces con el mismo nombre de pieza se suman juntos.</p>
   <h3>Receta</h3><label>Esta receta rinde (unidades que vendes)</label><input id="p_rin" inputmode="decimal" placeholder="Ej: 12 magdalenas, 5 minicakes, 1 cake">
@@ -677,17 +698,21 @@ function openProducto(id){
   <div id="pcost" class="card" style="margin-top:10px"></div>
   ${id?`<button class="btn bad block" style="margin-top:6px" data-a="delProd" data-id="${id}">Eliminar dulce</button>`:''}
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="saveProd">Guardar</button></div>`);
-  {const z=piezasDe(D);setv('p_pz',D.nombre||D.piezas?z.n:'');setv('p_pzn',z.noun)}setv('p_nom',D.nombre);setv('p_pre',D.precio);setv('p_mon',D.moneda);setv('p_rin',rinde(D));renderRec();
+  {const z=piezasDe(D);setv('p_pz',D.nombre||D.piezas?z.n:'');setv('p_pzn',z.noun)}setv('p_nom',D.nombre);setv('p_pre',D.precio);setv('p_mon',D.moneda);setv('p_meta',num(D.meta)>0?D.meta:'');setv('p_rin',rinde(D));renderRec();
 }
 function renderRec(){
   if(!live('insumos').length){$('#rec').innerHTML='<p class="alert">Primero agrega insumos en la pestaña Insumos.</p>';renderPcost();return}
   $('#rec').innerHTML=D.receta.length?D.receta.map((r,i)=>{const it=byId('insumos',r.insumoId);return `<div class="line" style="grid-template-columns:1fr 78px 22px 28px"><select data-ri="${i}" data-f="insumoId"><option value="">Elegir…</option>${insOptions(r.insumoId)}</select><input inputmode="decimal" value="${r.cantidad}" data-ri="${i}" data-f="cantidad"><span class="muted">${it?it.unidad:''}</span><button class="x" data-a="delRec" data-id="${i}">×</button></div>`}).join(''):'<p class="muted">Sin receta todavía.</p>';
   renderPcost();
 }
+/* con un % propio escrito, el precio se calcula solo */
+function precioDesdeMeta(){const m=num(val('p_meta'));if(m>0&&m<95){const cr=costoReceta(D.receta),rn=num(val('p_rin'))>0?num(val('p_rin')):1,c=cr.cost/rn*(1+IND()/100);if(c>0&&!cr.faltan.length)setv('p_pre',redPrecio(conv(c/(1-m/100),B(),val('p_mon'),T()),val('p_mon')))}renderPcost()}
+const recCambio=()=>num(val('p_meta'))>0?precioDesdeMeta():renderPcost();
 function renderPcost(){
   if(!$('#pcost'))return;
   const cr=costoReceta(D.receta),rn=num(val('p_rin'))>0?num(val('p_rin')):1,dir=cr.cost/rn,c={cost:dir*(1+IND()/100),faltan:cr.faltan},pc=toBase(num(val('p_pre')),val('p_mon')),g=pc-c.cost;
-  $('#pcost').innerHTML=`${rn!==1?`<div class="row between muted"><span>Costo de toda la receta</span><span>${fmt(cr.cost)} ${B()}</span></div>`:''}${IND()?`<div class="row between muted"><span>Costo directo por unidad</span><span>${fmt(dir)} ${B()}</span></div><div class="row between muted"><span>Indirectos ${fmt(IND())}%</span><span>${fmt(c.cost-dir)} ${B()}</span></div>`:''}<div class="row between"><span>Costo por unidad</span><b>${fmt(c.cost)} ${B()}</b></div>${c.faltan.length?`<div class="muted" style="color:var(--warn)">Sin precio: ${c.faltan.map(esc).join(', ')}</div>`:''}${pc?`<div class="row between"><span>Ganancia por unidad</span><b>${fmt(g)} ${B()} (${fmt(g/pc*100,0)}%)</b></div>`:''}`;
+  const mp=num(val('p_meta'))>0&&num(val('p_meta'))<95?num(val('p_meta')):METAG(),pm=c.cost>0&&!c.faltan.length?redPrecio(conv(c.cost/(1-mp/100),B(),val('p_mon'),T()),val('p_mon')):0,bajo=pc&&pm&&(g/pc*100)<mp-0.05;
+  $('#pcost').innerHTML=`${rn!==1?`<div class="row between muted"><span>Costo de toda la receta</span><span>${fmt(cr.cost)} ${B()}</span></div>`:''}${IND()?`<div class="row between muted"><span>Costo directo por unidad</span><span>${fmt(dir)} ${B()}</span></div><div class="row between muted"><span>Indirectos ${fmt(IND())}%</span><span>${fmt(c.cost-dir)} ${B()}</span></div>`:''}<div class="row between"><span>Costo por unidad</span><b>${fmt(c.cost)} ${B()}</b></div>${c.faltan.length?`<div class="muted" style="color:var(--warn)">Sin precio: ${c.faltan.map(esc).join(', ')}</div>`:''}${pc?`<div class="row between"><span>Ganancia por unidad</span><b>${fmt(g)} ${B()} (${fmt(g/pc*100,0)}%)</b></div>`:''}${pm?`<div class="row between" style="margin-top:6px"><span>Precio para ganar ${fmt(mp,0)}%</span>${bajo?`<button class="btn sec sm" data-a="usarMeta" data-id="${pm}">${fmt(pm)} ${val('p_mon')}</button>`:`<b>${fmt(pm)} ${val('p_mon')}</b>`}</div>`:''}`;
 }
 
 /* ----- Reportes ----- */
@@ -871,7 +896,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='9 dic 2026 · 20:30';
+const APP_VER='22 dic 2026 · % por dulce';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1095,6 +1120,11 @@ const A={
     $('#customBox').innerHTML='';renderLines();renderPgrid()},
   closeCustom:()=>{$('#customBox').innerHTML='';MOD=null},
   modLine:i=>openMod(+i),
+  openMeta:()=>openMeta(),
+  metaGuardar:()=>{const v=num(val('m_meta'));if(!(v>0&&v<95))return toast('Pon un % entre 1 y 94');cfgSet({margenMeta:v});openMeta();render()},
+  metaAplicar:()=>{const ids=[...document.querySelectorAll('[data-mt]')].filter(x=>x.checked).map(x=>x.dataset.mt);if(!ids.length)return toast('No marcaste ninguno');
+    let n=0;ids.forEach(id=>{const p=byId('productos',id),nv=p&&precioMeta(p);if(nv&&nv>num(p.precio)){put('productos',{...p,precio:nv});n++}});closeSheet();render();toast(`Listo: ${n} precio${n!==1?'s':''} subido${n!==1?'s':''}`)},
+  usarMeta:v=>{setv('p_pre',v);renderPcost()},
   modPrecio:v=>{MOD.pre=v;const el=$('#m_pre');if(el)el.value=v;renderModRes()},
   modAdd:()=>{MOD.filas.push({o:null,i:'',c:''});renderMod()},
   modRest:k=>{const f=MOD.filas[+k];if(f&&f.o){f.i=f.o;const b=MOD.base.find(r=>r.insumoId===f.o);if(b)f.c=num(b.cantidad)}renderMod()},
@@ -1173,8 +1203,8 @@ const A={
   newProd:()=>openProducto(),
   editProd:id=>openProducto(id),
   addRec:()=>{D.receta.push({insumoId:'',cantidad:''});renderRec()},
-  delRec:i=>{D.receta.splice(+i,1);renderRec()},
-  saveProd:()=>{D.nombre=val('p_nom').trim();if(!D.nombre)return toast('Falta el nombre');D.piezas=num(val('p_pz'))>0?num(val('p_pz')):1;D.pieza=val('p_pzn').trim();D.precio=num(val('p_pre'));D.moneda=val('p_mon');D.rinde=num(val('p_rin'))>0?num(val('p_rin')):1;D.receta=D.receta.filter(r=>r.insumoId&&num(r.cantidad)>0).map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)}));put('productos',D);closeSheet();render()},
+  delRec:i=>{D.receta.splice(+i,1);renderRec();recCambio()},
+  saveProd:()=>{D.nombre=val('p_nom').trim();if(!D.nombre)return toast('Falta el nombre');D.piezas=num(val('p_pz'))>0?num(val('p_pz')):1;D.pieza=val('p_pzn').trim();D.precio=num(val('p_pre'));D.moneda=val('p_mon');{const m=num(val('p_meta'));if(m>0&&m<95)D.meta=m;else delete D.meta}D.rinde=num(val('p_rin'))>0?num(val('p_rin')):1;D.receta=D.receta.filter(r=>r.insumoId&&num(r.cantidad)>0).map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)}));put('productos',D);closeSheet();render()},
   delProd:id=>{if(!confirm('¿Eliminar este dulce del catálogo? Los pedidos viejos no cambian.'))return;remove('productos',id);closeSheet();render()},
   saveTasa:()=>{const t=num(val('s_tasa'));if(t<=0)return toast('Escribe una tasa válida');cfgSet({tasa:t});render();toast('Tasa guardada')},
   saveDev:()=>{DB.deviceName=val('s_dev').trim();save();toast('Nombre guardado')},
@@ -1216,9 +1246,10 @@ function onEdit(e){
   if(t.dataset.li!==undefined){D.items[+t.dataset.li][t.dataset.f]=num(t.value);renderTot();if(t.dataset.f==='cantidad')syncPgrid();return}
   if(t.dataset.pq!==undefined){if(e.type==='input'){setQty(t.dataset.pq,Math.round(num(t.value)));syncPgrid(t)}return}
   if(t.dataset.pi!==undefined){const r=D.receta[+t.dataset.pi];if(t.dataset.f==='insumoId'){r.insumoId=t.value;if(e.type==='change')renderPrepRec()}else{r.cantidad=t.value;renderRcost()}return}
-  if(t.dataset.ri!==undefined){const r=D.receta[+t.dataset.ri];if(t.dataset.f==='insumoId'){r.insumoId=t.value;if(e.type==='change')renderRec()}else{r.cantidad=t.value;renderPcost()}return}
+  if(t.dataset.ri!==undefined){const r=D.receta[+t.dataset.ri];if(t.dataset.f==='insumoId'){r.insumoId=t.value;if(e.type==='change'){renderRec();recCambio()}}else{r.cantidad=t.value;recCambio()}return}
   if(t.id==='f_tasa'&&e.type==='change'&&D.items.length){D.items.forEach(i=>{const p=i.productoId&&!i.custom&&!i.mod&&byId('productos',i.productoId);if(p&&p.moneda!==D.moneda)i.precio=priceIn(p,D.moneda,tasaD())});renderLines();renderPgrid()}
   if(t.id==='f_aj'||t.id==='f_tasa'||t.id==='f_quien')renderTot();
+  if(t.id==='p_meta'||((t.id==='p_mon'||t.id==='p_rin')&&num(val('p_meta'))>0)){precioDesdeMeta();return}
   if(t.id==='p_pre'||t.id==='p_mon'||t.id==='p_rin')renderPcost();
   if(t.id==='r_rin'||t.id==='r_uni')renderRcost();
   if(t.id==='f_mon'&&e.type==='change'){const old=D.moneda,nw=t.value,ta=D.tasa||T();if(old!==nw){if(ta)D.items.forEach(i=>i.precio=r2(fromCUP(toCUP(num(i.precio),old,ta),nw,ta)));else if(D.items.length)toast('Sin tasa: revisa los precios a mano');D.moneda=nw;renderLines();renderPgrid()}}
