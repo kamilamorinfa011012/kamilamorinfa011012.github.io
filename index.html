@@ -106,6 +106,11 @@ th{color:var(--muted);font-weight:700;font-size:12px}
 h2{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:22px;margin:6px 0 12px}
 h3{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:17px;margin:18px 0 8px}
 .row.bad b{color:var(--bad)}
+.fotos{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 10px}.ft{position:relative}
+.fotos img{width:88px;height:88px;object-fit:cover;border-radius:14px;background:var(--brand2);display:block;cursor:pointer}.fotos.sm img{width:64px;height:64px;border-radius:12px}
+.fotos img.err{opacity:.5}.ft .x{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;background:var(--card);box-shadow:0 1px 4px rgba(60,18,3,.25)}
+.fview{position:fixed;inset:0;z-index:200;background:rgba(30,10,2,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px));color:#fbe6cd;text-align:center}
+.fview img{max-width:100%;max-height:68vh;border-radius:14px;object-fit:contain}.fview p{margin:0;font-size:14px;max-width:340px}.fview .btn{min-width:120px;text-decoration:none;text-align:center}
 .mrowp{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-weight:400;margin:0}.mrowp input{width:22px;height:22px;flex:none}.warnrow{background:var(--warnbg);margin:0 -10px;padding:10px;border-radius:12px}
 .modbox{margin-top:10px;box-shadow:inset 0 0 0 2px var(--brand2)}
 .mrow{display:grid;grid-template-columns:1fr auto 28px;gap:6px 8px;align-items:center}
@@ -327,6 +332,7 @@ function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===state.v));
   $('#hacts').style.display=state.v==='pedidos'?'none':'flex';$('#hsend').style.display=state.v==='pedidos'?'flex':'none';{const lb=$('#hsend .lbl');if(lb)lb.textContent=syncOn()?'Sincronizar':'Enviar datos'}{const n=sinEnviar(),hs=$('#hsend');let c=hs.querySelector('.cnt');if(!c){c=document.createElement('span');c.className='cnt';hs.appendChild(c)}c.textContent=n?String(n):'';c.style.display=n?'':'none'}document.querySelector('header').classList.toggle('compact',state.v!=='pedidos');
   {const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px')}
+  setTimeout(()=>llenarFotos($('#main')),0);
   $('#main').innerHTML=(VIEW?`<div class="alert" style="display:flex;justify-content:space-between;align-items:center"><span>📁 Viendo el año <b>${esc(VIEW.anio)}</b> (solo lectura)</span><button class="btn sm" data-a="salirArchivo">Salir</button></div>`:'')+(V[state.v]||V.pedidos)();
   if($('#s_cost'))$('#s_cost').value=DB.config.costeo==='ultimo'?'ultimo':'maximo';if($('#s_base'))$('#s_base').value=B();
 }
@@ -381,6 +387,7 @@ V.pedidos=()=>{
     ${o.rapida?'':`<div class="muted" style="margin-top:6px">${o.hora?`<b class="hr">${esc(o.hora)}</b> `:''}${o.tipo==='recoge'?'Lo recogen':'A domicilio'}${o.dir?' · '+esc(o.dir):''}${o.tel?' · '+esc(o.tel):''}</div>`}
     <div style="margin-top:8px;font-size:15px">${o.items.map(i=>`${fmt(num(i.cantidad))} × ${esc(i.nombre)}`).join('<br>')}</div>
     ${o.notas?`<div class="muted" style="margin-top:6px">Nota: ${esc(o.notas)}</div>`:''}
+    ${(o.fotos||[]).length&&syncOn()?fotosHTML(o.fotos,false):(o.fotos||[]).length?`<div class="muted" style="margin-top:6px">📷 ${o.fotos.length} foto${o.fotos.length>1?'s':''} (activa la sincronización para verlas)</div>`:''}
     <div class="tot"><b>${fmtM(orderTotal(o),o.moneda)} ${o.moneda}${num(o.propina)?`<span class="muted" style="font-size:13px;font-weight:700"> + ${fmt(num(o.propina))} propina</span>`:''}</b><span style="font-size:13px;font-weight:800;color:${pc}">${p[0]}</span></div>
     <div class="acts">${next?`<button class="btn sm" data-a="estado" data-id="${o.id}" data-e="${next[0]}">${next[1]}</button>`:''}
     ${p[0]!=='Cobrado'&&o.estado!=='cancelado'?`<button class="btn sm sec" data-a="cobrar" data-id="${o.id}">Cobrado todo</button>`:''}
@@ -397,6 +404,28 @@ function cliMatch(){const v=val('f_cli').trim().toLowerCase(),h=$('#cliHint');if
   if(D&&!D.updatedAt){if(c.tel&&!val('f_tel'))setv('f_tel',c.tel);if(c.dir&&!val('f_dir'))setv('f_dir',c.dir);if(c.tipo&&$('#f_tipo')&&!D._tipoTocado)setv('f_tipo',c.tipo)}
   const dd=Object.entries(c.debe).map(([m,x])=>fmt(x)+' '+m).join(' + ');
   h.innerHTML=`Ya pidió ${c.n} ${c.n===1?'vez':'veces'}${dd?` · <b style="color:var(--bad)">debe ${dd}</b>`:''}`}
+/* ----- fotos de referencia de un pedido: se suben al canal de Telegram y el pedido guarda solo su identificador ----- */
+const FURL={};
+async function fotoURL(fid){const c=FURL[fid];if(c&&Date.now()-c.t<45*60e3)return c.u;const f=await tg('getFile',{file_id:fid});const u=`https://api.telegram.org/file/bot${syncCfg().token}/${f.file_path}`;FURL[fid]={u,t:Date.now()};return u}
+function llenarFotos(root){if(!root||!syncOn())return;root.querySelectorAll('img[data-fid]:not([data-ok])').forEach(im=>{im.dataset.ok=1;fotoURL(im.dataset.fid).then(u=>{im.src=u}).catch(()=>{im.classList.add('err')})})}
+async function achicar(file,max=1600){let bmp=null;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}if(!bmp)return file;
+  const k=Math.min(1,max/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+  return await new Promise(r=>cv.toBlob(b=>r(b||file),'image/jpeg',0.85))}
+async function subirFoto(file){const c=syncCfg(),fd=new FormData();fd.append('chat_id',c.chat);fd.append('disable_notification','true');fd.append('caption','📷 Foto de pedido'+(val('f_cli')?' · '+val('f_cli'):''));fd.append('photo',await achicar(file),'foto.jpg');
+  const r=await fetch(`https://api.telegram.org/bot${c.token}/sendPhoto`,{method:'POST',body:fd}),j=await r.json();if(!j.ok)throw new Error(j.description||r.status);
+  const ph=j.result.photo[j.result.photo.length-1];return {fid:ph.file_id,w:ph.width,h:ph.height,mid:j.result.message_id}}
+const fotosHTML=(F,del)=>`<div class="fotos${del?'':' sm'}">${F.map((f,k)=>`<div class="ft"><img data-fid="${esc(f.fid)}" data-a="verFoto" data-id="${esc(f.fid)}" alt="📷">${del?`<button class="x" data-a="delFoto" data-id="${k}" aria-label="Quitar foto">×</button>`:''}</div>`).join('')}</div>`;
+function renderFotos(){const box=$('#fotosBox');if(!box)return;const F=D.fotos||[];
+  box.innerHTML=`<h3>Fotos de referencia</h3>${F.length?fotosHTML(F,true):''}
+  <button class="btn sec block" data-a="addFoto" ${syncOn()?'':'disabled'}>📷 Añadir foto</button>${syncOn()?'':'<p class="muted" style="font-size:13px">Para subir fotos hace falta tener activada la sincronización automática (Ajustes).</p>'}
+  <input type="file" id="fotoIn" accept="image/*" hidden>`;
+  $('#fotoIn').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;if(!navigator.onLine)return toast('Sin internet: no se puede subir la foto ahora');
+    toast(fs.length>1?`Subiendo ${fs.length} fotos…`:'Subiendo foto…');
+    for(const f of fs){try{const x=await subirFoto(f);if(!D)return;D.fotos=[...(D.fotos||[]),x];renderFotos()}catch(er){toast('No se pudo subir la foto. '+String(er.message||er).slice(0,60));break}}
+    if(D&&(D.fotos||[]).length)toast('Foto lista. Toca Guardar para que quede en el pedido')};
+  llenarFotos(box)}
+async function verFoto(fid){const u=await fotoURL(fid).catch(()=>null);if(!u)return toast('No se pudo abrir la foto (¿sin internet?)');
+  const ov=document.createElement('div');ov.className='fview';ov.innerHTML=`<img src="${u}" alt="Foto del pedido"><p>Para guardarla en el teléfono: toca <b>Abrir</b> y deja el dedo sobre la foto → Descargar imagen.</p><div class="row"><button class="btn sec" data-a="cerrarFoto">Cerrar</button><a class="btn" href="${u}" target="_blank" rel="noopener">Abrir</a></div>`;document.body.appendChild(ov)}
 function openPedido(id,rapida){
   const o=id?JSON.parse(JSON.stringify(byId('pedidos',id))):rapida?{cliente:'Venta directa',tel:'',entrega:today(),hora:'',moneda:'CUP',items:[],ajuste:0,cobrado:0,notas:'',estado:'entregado',fecha:today(),tasa:0,tipo:'recoge',dir:'',rapida:true}:{cliente:'',tel:'',entrega:addDays(today(),1),hora:'',moneda:'CUP',items:[],ajuste:0,cobrado:0,notas:'',estado:'pendiente',fecha:today(),tasa:0,tipo:'domicilio',dir:''};
   const R=!id&&rapida;
@@ -412,6 +441,7 @@ function openPedido(id,rapida){
   <h3>En este pedido</h3><div id="lines"></div>
   <div class="grid2"><div><label>Mensajería (+) o descuento (−)</label><input id="f_aj" inputmode="decimal"></div><div><label>Cobrado <b data-a="cobTodo" style="color:var(--brand)">· todo</b></label><input id="f_cob" inputmode="decimal"></div></div>
   <label>Notas</label><textarea id="f_not" rows="2"></textarea>
+  <div id="fotosBox" ${R?'style="display:none"':''}></div>
   <details class="mas-op"><summary>Más opciones <span class="muted">(mensajero, propina, estado, tasa)</span></summary>
   <label>¿Quién lleva el pedido?</label><select id="f_quien"><option value="">Nosotros (la mensajería es del negocio)</option><option value="mensajero">Un mensajero (la mensajería es para él)</option></select>
   <label>Propina (aparte del total)</label><input id="f_prop" inputmode="decimal" placeholder="0">
@@ -422,7 +452,7 @@ function openPedido(id,rapida){
   ${id?`<div class="row" style="margin-top:12px">${o.estado!=='cancelado'?`<button class="btn bad sm" data-a="cancelPedido" data-id="${id}">Cancelar pedido</button>`:''}<button class="btn bad sm" data-a="delPedido" data-id="${id}">Eliminar</button></div>`:''}
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="savePedido">${R?'Registrar venta':'Guardar'}</button></div>`);
   setv('f_cli',o.cliente);setv('f_tel',o.tel);setv('f_mon',o.moneda);setv('f_ent',o.entrega);setv('f_hora',o.hora);setv('f_tipo',o.tipo||'domicilio');setv('f_dir',o.dir);setv('f_aj',o.ajuste||'');setv('f_cob',o.cobrado||'');setv('f_prop',o.propina||'');if(num(o.propina)||o.mensajero){const d=document.querySelector('.mas-op');if(d)d.open=true}setv('f_est',o.estado||'pendiente');if(!id||o.rapida)$('#estBox').style.display='none';setv('f_quien',o.mensajero?'mensajero':'');setv('f_not',o.notas);setv('f_tasa',o.tasa||T()||'');
-  renderPgrid();renderLines();cliMatch();
+  renderPgrid();renderLines();cliMatch();renderFotos();
 }
 function renderPgrid(){
   const qf=(($('#pbus')||{}).value||'').trim().toLowerCase(),norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -916,7 +946,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='22 dic 2026 · cocina por tipo';
+const APP_VER='23 dic 2026 · fotos en pedidos';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1143,6 +1173,10 @@ const A={
     $('#customBox').innerHTML='';renderLines();renderPgrid()},
   closeCustom:()=>{$('#customBox').innerHTML='';MOD=null},
   modLine:i=>openMod(+i),
+  addFoto:()=>{const i=$('#fotoIn');if(i){i.value='';i.click()}},
+  delFoto:k=>{if(!confirm('¿Quitar esta foto del pedido?'))return;D.fotos=(D.fotos||[]).filter((_,j)=>j!==+k);renderFotos()},
+  verFoto:fid=>verFoto(fid),
+  cerrarFoto:()=>document.querySelectorAll('.fview').forEach(x=>x.remove()),
   openMeta:()=>openMeta(),
   metaGuardar:()=>{const v=num(val('m_meta'));if(!(v>0&&v<95))return toast('Pon un % entre 1 y 94');cfgSet({margenMeta:v});openMeta();render()},
   metaAplicar:()=>{const ids=[...document.querySelectorAll('[data-mt]')].filter(x=>x.checked).map(x=>x.dataset.mt);if(!ids.length)return toast('No marcaste ninguno');
