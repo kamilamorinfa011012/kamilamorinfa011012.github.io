@@ -422,7 +422,7 @@ V.pedidos=()=>{
     ${o.notas?`<div class="muted" style="margin-top:6px">Nota: ${esc(o.notas)}</div>`:''}
     ${(o.fotos||[]).length&&syncOn()?fotosHTML(o.fotos,false):(o.fotos||[]).length?`<div class="muted" style="margin-top:6px">📷 ${o.fotos.length} foto${o.fotos.length>1?'s':''} (activa la sincronización para verlas)</div>`:''}
     <div class="tot"><b>${fmtM(orderTotal(o),o.moneda)} ${o.moneda}${num(o.propina)?`<span class="muted" style="font-size:13px;font-weight:700"> + ${fmt(num(o.propina))} propina</span>`:''}</b><span style="font-size:13px;font-weight:800;color:${pc}">${p[0]}</span></div>
-    <div class="acts">${next?`<button class="btn sm" data-a="estado" data-id="${o.id}" data-e="${next[0]}">${next[1]}</button>`:p[0]!=='Cobrado'&&o.estado!=='cancelado'?`<button class="btn sm" data-a="cobrar" data-id="${o.id}">Cobrado todo</button>`:''}
+    <div class="acts">${next?`<button class="btn sm" data-a="estado" data-id="${o.id}" data-e="${next[0]}">${next[1]}</button>`:''}${p[0]!=='Cobrado'&&o.estado!=='cancelado'?`<button class="btn sm ${next?'sec':''}" data-a="cobrar" data-id="${o.id}">💵 Cobrado todo</button>`:''}
     <button class="btn sm sec mas" data-a="accPedido" data-id="${o.id}" aria-label="Más acciones">⋯</button></div>
     ${tocaAviso(o)?`<button class="btn block waav" data-a="waAviso" data-id="${o.id}">⏰ Falta poco para las ${esc(o.hora)}: ${o.tipo==='recoge'?'recordarle que pase':'avisarle que va en camino'}</button>`:''}
 </div>`;
@@ -814,7 +814,6 @@ function accPedido(id){const o=byId('pedidos',id);if(!o)return;
   sheet(`<h2>${esc(o.cliente)}</h2><p class="muted">${fdate(o.entrega)}${o.hora?' · '+esc(o.hora):''} · ${fmt(orderTotal(o))} ${o.moneda}${o.tel?` · <a href="tel:${esc(o.tel)}" style="color:var(--brand);font-weight:800">${esc(o.tel)}</a>`:''}</p>
   ${o.dir?`<p class="muted" style="margin-top:-6px">${esc(o.dir)}</p>`:''}
   ${B('editPedido','✏️ Editar pedido')}
-  ${debe?B('cobrarAcc','💵 Cobrado todo'):''}
   ${o.tel&&!o.rapida?B('waConf',`💬 ${o.confirmado?'Confirmar otra vez':'Confirmar el pedido'} por WhatsApp${o.confirmado?' · ✓ ya enviado':''}`):''}
   ${o.tel&&!o.rapida&&o.estado!=='entregado'&&o.estado!=='cancelado'?B('waAviso',`⏰ ${o.tipo==='recoge'?'Recordarle que pase a recogerlo':'Avisarle que va en camino'}${o.avisado?' · ✓ ya enviado':''}`):''}
   ${B('copiar','📋 Copiar ficha para el cliente')}
@@ -1071,7 +1070,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='23 dic 2026 · WhatsApp normal';
+const APP_VER='23 dic 2026 · aviso más amable';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1237,9 +1236,10 @@ function resumen(o,neg=true){const fm=v=>M==='USD'?(Math.round(v*100)/100).toLoc
 /* ----- mensajes al cliente por WhatsApp (se abren listos; se envían con un toque) ----- */
 function waNum(t){let d=String(t||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===8)d='53'+d;return d.length>=10?d:''}
 function textoConfirmar(o){return `Buenas, ${o.cliente}. Le escribimos de Dulce Gustito para confirmar su pedido:\n\n${resumen(o)}\n\nPor favor, confírmenos si todo está correcto.`}
-function textoAviso(o){const f=orderTotal(o)-num(o.cobrado),pago=f>0.001?` Le recordamos que el importe pendiente es de ${o.moneda==='USD'?fmt(f):fmt(f,0)} ${o.moneda}.`:'';
-  return o.tipo==='recoge'?`Buenas, ${o.cliente}. Le escribimos de Dulce Gustito para recordarle que su pedido estará listo para recoger hoy${o.hora?' a las '+o.hora:''}.${pago} Muchas gracias.`
-    :`Buenas, ${o.cliente}. Le escribimos de Dulce Gustito para recordarle que hoy${o.hora?', alrededor de las '+o.hora+',':''} le estaremos entregando su pedido${o.dir?' en '+o.dir:''}.${pago} Muchas gracias.`}
+function textoAviso(o){const f=orderTotal(o)-num(o.cobrado),imp=`${o.moneda==='USD'?fmt(f):fmt(f,0)} ${o.moneda}`,rec=o.tipo==='recoge';
+  const pago=f>0.001?` Quedan pendientes ${imp}, que puede pagar al ${rec?'recogerlo':'recibirlo'}.`:'';
+  return rec?`¡Hola, ${o.cliente}! Le escribimos de Dulce Gustito 😊 Su pedido estará listo para recoger hoy${o.hora?' a las '+o.hora:''}.${pago} ¡Lo esperamos! 🧁`
+    :`¡Hola, ${o.cliente}! Le escribimos de Dulce Gustito 😊 Hoy${o.hora?', sobre las '+o.hora+',':''} le llevamos su pedido${o.dir?' a '+o.dir:''}.${pago} ¡Esperamos que lo disfrute mucho! 🧁`}
 /* con qué WhatsApp se abre el mensaje en este teléfono (se guarda solo en el teléfono) */
 const waApp=()=>{try{return localStorage.getItem('dg_wa')||'normal'}catch(e){return 'normal'}};
 function abrirWA(o,txt){const n=waNum(o.tel);if(!n){toast('Este pedido no tiene un teléfono válido');return false}
