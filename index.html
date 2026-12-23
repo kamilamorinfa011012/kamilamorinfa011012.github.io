@@ -1071,7 +1071,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='23 dic 2026 · app más ligera';
+const APP_VER='23 dic 2026 · WhatsApp normal';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1084,7 +1084,7 @@ V.ajustes=()=>{
   :`<p class="muted" style="margin:6px 0">Para no tener que enviar archivos al grupo. Pega aquí el código que te da el bot con /sincro en el canal de datos.</p><input id="s_sync" placeholder="dg1:…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn block" style="margin-top:8px" data-a="syncSet">Activar</button>`}
   <p class="muted help">El bot guarda los datos en un canal privado de Telegram y cada móvil los baja y los sube solo. Si no hay internet, se guarda todo en el móvil y se sincroniza cuando vuelva. El código es secreto: solo para los móviles del negocio.</p></div>
   <div class="card"><b>Este teléfono</b><label>Nombre (aparece en el archivo que envías)</label><input id="s_dev" value="${esc(DB.deviceName||'')}" placeholder="Ej: Kamila"><button class="btn sec block" style="margin-top:8px" data-a="saveDev">Guardar nombre</button>
-  <label>Mensajes a los clientes con</label><select id="s_wa">${[['business','WhatsApp Business'],['normal','WhatsApp normal'],['preguntar','Preguntar cada vez']].map(([v,t])=>`<option value="${v}" ${waApp()===v?'selected':''}>${t}</option>`).join('')}</select></div>
+  <label>Mensajes a los clientes con</label><select id="s_wa">${[['normal','WhatsApp'],['business','WhatsApp Business'],['preguntar','Preguntar cada vez']].map(([v,t])=>`<option value="${v}" ${waApp()===v?'selected':''}>${t}</option>`).join('')}</select></div>
   <details class="card grp" data-k="aj1"><summary><b>🧮 Costos y ganancias</b><span class="muted">moneda, indirectos ${fmt(IND())}%, cómo se calcula el costo</span></summary>
   <div class="sub"><b>Moneda para costos y ganancias</b><select id="s_base" style="margin-top:8px"><option value="USD">USD (recomendado si compran en USD)</option><option value="CUP">CUP</option></select><p class="muted help">Las compras en USD se toman tal cual. Las compras en CUP se convierten con la tasa del día en que se hicieron.</p></div><div class="sub"><b>Gastos indirectos (%)</b><input id="s_ind" inputmode="decimal" style="margin-top:8px" value="${IND()}"><p class="muted help">Gas, agua, limpieza… Se suma este porcentaje al costo de insumos de cada dulce.</p></div><div class="sub"><b>Cómo calcular el costo de los insumos</b><select id="s_cost" style="margin-top:8px"><option value="maximo">Con el precio más alto que he pagado</option><option value="ultimo">Con el último precio</option></select></div><div class="sub"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" id="s_auto" style="width:auto" ${AUTO()?'checked':''}> <b>Descontar preparaciones automáticamente</b></label><p class="muted help">Al marcar un pedido como Listo, si no hay hecha la preparación que lleva (merengue, masa, crema…), se descuentan directamente sus ingredientes. Así no hace falta registrar "Hice tanda", salvo para lo que preparen por adelantado y guarden.</p></div></details>
   <details class="card grp" data-k="aj2"><summary><b>💾 Copia de seguridad</b><span class="muted">enviar o recibir el archivo de datos</span></summary><div class="sub">
@@ -1241,7 +1241,7 @@ function textoAviso(o){const f=orderTotal(o)-num(o.cobrado),pago=f>0.001?` Le re
   return o.tipo==='recoge'?`Buenas, ${o.cliente}. Le escribimos de Dulce Gustito para recordarle que su pedido estará listo para recoger hoy${o.hora?' a las '+o.hora:''}.${pago} Muchas gracias.`
     :`Buenas, ${o.cliente}. Le escribimos de Dulce Gustito para recordarle que hoy${o.hora?', alrededor de las '+o.hora+',':''} le estaremos entregando su pedido${o.dir?' en '+o.dir:''}.${pago} Muchas gracias.`}
 /* con qué WhatsApp se abre el mensaje en este teléfono (se guarda solo en el teléfono) */
-const waApp=()=>{try{return localStorage.getItem('dg_wa')||'business'}catch(e){return 'business'}};
+const waApp=()=>{try{return localStorage.getItem('dg_wa')||'normal'}catch(e){return 'normal'}};
 function abrirWA(o,txt){const n=waNum(o.tel);if(!n){toast('Este pedido no tiene un teléfono válido');return false}
   const u=waLink(n,txt);if(u.startsWith('intent:'))location.href=u;else open(u,'_blank');return true}
 function waLink(n,txt){const web=`https://wa.me/${n}?text=${encodeURIComponent(txt)}`,pk={business:'com.whatsapp.w4b',normal:'com.whatsapp'}[waApp()];
