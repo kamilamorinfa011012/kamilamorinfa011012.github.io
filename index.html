@@ -106,6 +106,10 @@ th{color:var(--muted);font-weight:700;font-size:12px}
 h2{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:22px;margin:6px 0 12px}
 h3{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:17px;margin:18px 0 8px}
 .row.bad b{color:var(--bad)}
+.locok{background:#e6f2e6;color:#2d5a2d;border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:14px}.locok a{color:inherit;font-weight:800}
+.rbtn{display:flex;justify-content:center;width:100%;height:auto;min-height:48px;white-space:normal;text-align:center;text-decoration:none;margin-top:8px;padding:10px 14px;box-sizing:border-box}
+#rutaRes a:not(.btn),.locok a{color:var(--brand);font-weight:800}
+.rlist{margin:8px 0 0;padding-left:22px}.rlist li{margin:6px 0}
 .fotos{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 10px}.ft{position:relative}
 .fotos img{width:88px;height:88px;object-fit:cover;border-radius:14px;background:var(--brand2);display:block;cursor:pointer}.fotos.sm img{width:64px;height:64px;border-radius:12px}
 .fotos img.err{opacity:.5}.ft .x{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;background:var(--card);box-shadow:0 1px 4px rgba(60,18,3,.25)}
@@ -347,7 +351,7 @@ V.pedidos=()=>{
    const porCob=P.reduce((a,o)=>{const f=orderTotal(o)-num(o.cobrado);return f>0.001?a+conv(f,o.moneda,'CUP',o.tasa||T()):a},0);
    const gan=P.filter(o=>o.entrega===t).reduce((a,o)=>a+orderTotalIn(o)-orderCost(o),0);
    h+=`<div class="hero"><div class="lbl">Hoy</div><div class="grid3"><div><div class="v">${nHoy}</div><div class="s">entregas</div></div><div><div class="v">${porCob>=10000?fmt(porCob/1000,1)+'<small style="font-size:14px"> mil</small>':fmt(porCob,0)}</div><div class="s">CUP por cobrar</div></div><div><div class="v">${fmt(gan)}</div><div class="s">${B()} ganancia</div></div></div></div>
-   <div class="acc"><button class="btn sec" data-a="ventaRapida">${ICO.rayo}Venta rápida</button><button class="btn" data-a="newPedido">${ICO.mas}Nuevo pedido</button></div>`}
+   <div class="acc"><button class="btn sec" data-a="ventaRapida">${ICO.rayo}Venta rápida</button><button class="btn sec" data-a="openRuta">🛵 Ruta</button><button class="btn" data-a="newPedido">${ICO.mas}Nuevo pedido</button></div>`}
   if(!T())h+=`<div class="alert">Pon la tasa del día en Ajustes para ver las conversiones USD/CUP.</div>`;
   const n=live('pedidos').length;
   {const av=[],at=atrasados(),ns=sinEnviar(),lc=listaCompras();
@@ -398,10 +402,10 @@ V.pedidos=()=>{
 
 const keyItem=i=>i.deco?'Decoración personalizada':i.nombre;
 const esAnterior=o=>!!o.anterior||/^ventas anteriores$/i.test((o.cliente||'').trim());
-function clientes(){const m={};((DB.config.cierre&&DB.config.cierre.clientes)||[]).forEach(c=>{m[c.cliente.trim().toLowerCase()]={cliente:c.cliente,n:c.n||0,tel:c.tel,dir:c.dir,tipo:c.tipo,debe:{}}});live('pedidos').filter(o=>!o.rapida&&!esAnterior(o)&&o.estado!=='cancelado'&&(o.cliente||'').trim()).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0)).forEach(o=>{const k=o.cliente.trim().toLowerCase();const c=m[k]=m[k]||{cliente:o.cliente.trim(),n:0,debe:{}};c.n++;if(o.tel)c.tel=o.tel;if(o.dir)c.dir=o.dir;if(o.tipo)c.tipo=o.tipo;if(o.estado==='entregado'||o.estado==='listo'){const d=orderTotal(o)-num(o.cobrado);if(d>0.009)c.debe[o.moneda]=(c.debe[o.moneda]||0)+d}});return Object.values(m).sort((a,b)=>b.n-a.n||a.cliente.localeCompare(b.cliente,'es'))}
+function clientes(){const m={};((DB.config.cierre&&DB.config.cierre.clientes)||[]).forEach(c=>{m[c.cliente.trim().toLowerCase()]={cliente:c.cliente,n:c.n||0,tel:c.tel,dir:c.dir,tipo:c.tipo,loc:c.loc,debe:{}}});live('pedidos').filter(o=>!o.rapida&&!esAnterior(o)&&o.estado!=='cancelado'&&(o.cliente||'').trim()).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0)).forEach(o=>{const k=o.cliente.trim().toLowerCase();const c=m[k]=m[k]||{cliente:o.cliente.trim(),n:0,debe:{}};c.n++;if(o.tel)c.tel=o.tel;if(o.loc)c.loc=o.loc;if(o.dir)c.dir=o.dir;if(o.tipo)c.tipo=o.tipo;if(o.estado==='entregado'||o.estado==='listo'){const d=orderTotal(o)-num(o.cobrado);if(d>0.009)c.debe[o.moneda]=(c.debe[o.moneda]||0)+d}});return Object.values(m).sort((a,b)=>b.n-a.n||a.cliente.localeCompare(b.cliente,'es'))}
 function cliMatch(){const v=val('f_cli').trim().toLowerCase(),h=$('#cliHint');if(!h)return;const c=v&&clientes().find(x=>x.cliente.toLowerCase()===v);
   if(!c){h.textContent='';return}
-  if(D&&!D.updatedAt){if(c.tel&&!val('f_tel'))setv('f_tel',c.tel);if(c.dir&&!val('f_dir'))setv('f_dir',c.dir);if(c.tipo&&$('#f_tipo')&&!D._tipoTocado)setv('f_tipo',c.tipo)}
+  if(D&&!D.updatedAt){if(c.tel&&!val('f_tel'))setv('f_tel',c.tel);if(c.dir&&!val('f_dir'))setv('f_dir',c.dir);if(c.tipo&&$('#f_tipo')&&!D._tipoTocado)setv('f_tipo',c.tipo);if(c.loc&&!D.loc){D.loc=c.loc;renderLoc()}}
   const dd=Object.entries(c.debe).map(([m,x])=>fmt(x)+' '+m).join(' + ');
   h.innerHTML=`Ya pidió ${c.n} ${c.n===1?'vez':'veces'}${dd?` · <b style="color:var(--bad)">debe ${dd}</b>`:''}`}
 /* ----- fotos de referencia de un pedido: se suben al canal de Telegram y el pedido guarda solo su identificador ----- */
@@ -432,6 +436,51 @@ function renderFotos(){const box=$('#fotosBox');if(!box)return;const F=D.fotos||
   llenarFotos(box)}
 async function verFoto(fid){const u=await fotoURL(fid).catch(()=>null);if(!u)return toast('No se pudo abrir la foto (¿sin internet?)');
   const ov=document.createElement('div');ov.className='fview';ov.innerHTML=`<img src="${u}" alt="Foto del pedido"><p>Para guardarla en el teléfono: toca <b>Abrir</b> y deja el dedo sobre la foto → Descargar imagen.</p><div class="row"><button class="btn sec" data-a="cerrarFoto">Cerrar</button><a class="btn" href="${u}" target="_blank" rel="noopener">Abrir</a></div>`;document.body.appendChild(ov)}
+/* ----- ubicaciones y ruta de entregas ----- */
+/* saca latitud y longitud de un enlace de Google Maps / WhatsApp o de "23.1, -82.4" */
+function leerLoc(t){t=String(t||'');const P=[/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/,/[?&](?:q|query|ll|destination|daddr|center)=(-?\d{1,2}\.\d+)(?:,|%2C)\s*(-?\d{1,3}\.\d+)/i,/@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/,/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/];
+  for(const r of P){const m=t.match(r);if(m){const lat=+m[1],lng=+m[2];if(Math.abs(lat)<=90&&Math.abs(lng)<=180)return {lat:Math.round(lat*1e6)/1e6,lng:Math.round(lng*1e6)/1e6}}}return null}
+const locTxt=l=>l.lat+','+l.lng,mapaDe=l=>`https://www.google.com/maps/search/?api=1&query=${locTxt(l)}`;
+function aquiAhora(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('Este teléfono no da la ubicación'));
+  navigator.geolocation.getCurrentPosition(p=>ok({lat:Math.round(p.coords.latitude*1e6)/1e6,lng:Math.round(p.coords.longitude*1e6)/1e6,prec:Math.round(p.coords.accuracy)}),e=>no(new Error(e.code===1?'No diste permiso de ubicación':'No se pudo saber la ubicación')),{enableHighAccuracy:true,timeout:20000,maximumAge:0})})}
+function renderLoc(){const b=$('#locBox');if(!b||!D)return;const l=D.loc;
+  b.innerHTML=`<label>📍 Ubicación en el mapa <span class="muted">(para la ruta)</span></label>${l?`<div class="row between locok"><span>✓ Guardada · <a href="${mapaDe(l)}" target="_blank" rel="noopener">ver en el mapa</a></span><button class="lk" data-a="locQuitar">Quitar</button></div>`:''}
+  <div class="row" style="gap:8px"><input id="f_loc" placeholder="Pega el enlace de ubicación" autocomplete="off" style="flex:1"><button class="btn sec sm" data-a="locAqui">Estoy aquí</button></div>`}
+function distKm(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+/* orden más corto desde la casa: vecino más cercano y luego mejora 2-opt */
+function ordenRuta(casa,P){if(P.length<2)return P.slice();const d=(a,b)=>distKm(a.loc,b.loc),S={loc:casa};let rest=P.slice(),cur=S,R=[];
+  while(rest.length){let k=0,bd=Infinity;rest.forEach((p,i)=>{const x=d(cur,p);if(x<bd){bd=x;k=i}});cur=rest.splice(k,1)[0];R.push(cur)}
+  const largo=A=>A.reduce((t,p,i)=>t+d(i?A[i-1]:S,p),0);let mejor=true;
+  while(mejor){mejor=false;for(let i=0;i<R.length-1;i++)for(let j=i+1;j<R.length;j++){const N=R.slice(0,i).concat(R.slice(i,j+1).reverse(),R.slice(j+1));if(largo(N)<largo(R)-1e-9){R=N;mejor=true}}}
+  return R}
+const RUTA={dia:null,sel:null};
+function pedidosRuta(dia){return live('pedidos').filter(o=>!o.rapida&&o.entrega===dia&&o.tipo!=='recoge'&&(o.estado==='pendiente'||o.estado==='listo'))}
+function openRuta(dia){RUTA.dia=dia||RUTA.dia||today();const L=pedidosRuta(RUTA.dia).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));if(!RUTA.sel||RUTA.sel.dia!==RUTA.dia)RUTA.sel={dia:RUTA.dia,ids:new Set(L.map(o=>o.id))};
+  const casa=DB.config.casa,dias=[today(),addDays(today(),1)];
+  sheet(`<h2>🛵 Ruta de entregas</h2>
+  <div class="chips" style="align-items:center;margin-bottom:10px">${dias.map((d,i)=>`<button class="chip ${d===RUTA.dia?'on':''}" data-a="rutaDia" data-id="${d}">${i?'Mañana':'Hoy'}</button>`).join('')}<input type="date" id="r_dia" value="${RUTA.dia}" style="flex:1;min-width:140px"></div>
+  <div class="card" style="margin:0 0 10px;padding:12px 14px">${casa?`<div class="row between"><span>🏠 Salida: casa <a href="${mapaDe(casa)}" target="_blank" rel="noopener">ver</a></span><button class="lk" data-a="casaAqui">Cambiar (estoy en casa)</button></div>`:`<b>🏠 Falta la ubicación de la casa</b><p class="muted" style="margin:4px 0 8px;font-size:13px">Estando en la casa, toca el botón. Se guarda una sola vez.</p><button class="btn sm" data-a="casaAqui">Estoy en la casa: guardarla</button>`}</div>
+  ${L.length?`<p class="muted" style="margin:0 0 6px">Marca los pedidos que vas a entregar en este viaje:</p>`+L.map(o=>`<label class="mrowp"><input type="checkbox" data-ru="${o.id}" ${RUTA.sel.ids.has(o.id)?'checked':''}>
+    <div style="flex:1;min-width:0"><b>${esc(o.cliente)}</b>${o.hora?` <span class="hr">${esc(o.hora)}</span>`:''}<div class="muted" style="font-size:13px">${esc(o.dir||'sin dirección')}</div></div>
+    <span style="font-size:13px;white-space:nowrap;${o.loc?'color:var(--ok)':'color:var(--warn)'}">${o.loc?'📍 ✓':'sin ubicación'}</span></label>`).join('')
+  :`<p class="alert">No hay entregas a domicilio pendientes ese día.</p>`}
+  <div id="rutaRes"></div>
+  <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button>${L.length?`<button class="btn" style="flex:1" data-a="hacerRuta">Hacer la ruta</button>`:''}</div>`)}
+function hacerRuta(){const casa=DB.config.casa;if(!casa)return toast('Primero guarda la ubicación de la casa');
+  const L=pedidosRuta(RUTA.dia).filter(o=>RUTA.sel.ids.has(o.id));if(!L.length)return toast('Marca al menos un pedido');
+  const con=L.filter(o=>o.loc),sin=L.filter(o=>!o.loc),R=ordenRuta(casa,con);let km=0,prev=casa;R.forEach(o=>{km+=distKm(prev,o.loc);prev=o.loc});
+  const TR=[];for(let i=0;i<R.length;i+=4)TR.push(R.slice(i,i+4));
+  const url=(org,G)=>`https://www.google.com/maps/dir/?api=1&origin=${locTxt(org)}&destination=${locTxt(G[G.length-1].loc)}${G.length>1?'&waypoints='+G.slice(0,-1).map(o=>locTxt(o.loc)).join('%7C'):''}&travelmode=driving`;
+  const cob=o=>{const f=orderTotal(o)-num(o.cobrado);return f>0.001?`cobrar ${fmt(f)} ${o.moneda}`:'ya pagado'};
+  RUTA.texto=`🛵 Ruta de entregas – ${fdate(RUTA.dia)}\n\n`+R.map((o,i)=>`${i+1}. ${o.cliente}${o.hora?' ('+o.hora+')':''}\n${o.dir?'   '+o.dir+'\n':''}${o.tel?'   📞 '+o.tel+'\n':''}   💵 ${cob(o)}\n   📍 ${mapaDe(o.loc)}`).join('\n\n')+(sin.length?`\n\nSin ubicación en el mapa:\n`+sin.map(o=>`• ${o.cliente}: ${o.dir||'sin dirección'}${o.tel?' · 📞 '+o.tel:''} · 💵 ${cob(o)}`).join('\n'):'')+
+    (TR.length?`\n\nRuta en Google Maps:\n`+TR.map((G,k)=>`${TR.length>1?'Parte '+(k+1)+': ':''}${url(k?TR[k-1][TR[k-1].length-1].loc:casa,G)}`).join('\n'):'');
+  $('#rutaRes').innerHTML=`<div class="card" style="margin:12px 0 0;padding:14px">
+  ${R.length?`<b>Orden más corto (${fmt(km,1)} km en línea recta)</b><ol class="rlist">${R.map(o=>`<li><b>${esc(o.cliente)}</b>${o.hora?` <span class="hr">${esc(o.hora)}</span>`:''}<div class="muted" style="font-size:13px">${esc(o.dir||'')} · ${cob(o)}</div></li>`).join('')}</ol>
+  ${TR.map((G,k)=>`<a class="btn rbtn" target="_blank" rel="noopener" href="${url(k?TR[k-1][TR[k-1].length-1].loc:casa,G)}">🗺️ ${TR.length>1?`Parte ${k+1} en Google Maps · paradas ${k*4+1}–${k*4+G.length}`:'Abrir en Google Maps'}</a>`).join('')}
+  ${TR.length>1?'<p class="muted" style="font-size:13px;margin:6px 0 0">Google Maps deja pocas paradas por enlace: al terminar una parte, abre la siguiente.</p>':''}`:''}
+  ${sin.length?`<div style="margin-top:${R.length?12:0}px"><b style="color:var(--warn)">Sin ubicación (ponlos tú en la ruta):</b>${sin.map(o=>`<div style="margin-top:4px">• ${esc(o.cliente)}: ${esc(o.dir||'sin dirección')}${o.dir?` · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.dir+', La Habana')}">buscar</a>`:''}</div>`).join('')}<p class="muted" style="font-size:13px;margin:6px 0 0">Para la próxima: abre el pedido y pega su ubicación, o toca "Estoy aquí" cuando estés en la puerta.</p></div>`:''}
+  <button class="btn sec block" style="margin-top:10px" data-a="rutaMandar">📤 Mandar la ruta (al mensajero o a ti)</button></div>`;
+  $('#rutaRes').scrollIntoView({behavior:'smooth',block:'start'})}
 function openPedido(id,rapida){
   const o=id?JSON.parse(JSON.stringify(byId('pedidos',id))):rapida?{cliente:'Venta directa',tel:'',entrega:today(),hora:'',moneda:'CUP',items:[],ajuste:0,cobrado:0,notas:'',estado:'entregado',fecha:today(),tasa:0,tipo:'recoge',dir:'',rapida:true}:{cliente:'',tel:'',entrega:addDays(today(),1),hora:'',moneda:'CUP',items:[],ajuste:0,cobrado:0,notas:'',estado:'pendiente',fecha:today(),tasa:0,tipo:'domicilio',dir:''};
   const R=!id&&rapida;
@@ -441,6 +490,7 @@ function openPedido(id,rapida){
   <div class="grid2"><div ${R?'style="display:none"':''}><label>Teléfono</label><input id="f_tel" inputmode="tel"></div><div><label>Moneda de pago</label><select id="f_mon"><option>CUP</option><option>USD</option></select></div></div>
   <div class="grid2" ${R?'style="display:none"':''}><div><label>Día de entrega</label><input type="date" id="f_ent"></div><div><label>Hora</label><input type="time" id="f_hora"></div></div>
   <div class="grid2" ${R?'style="display:none"':''}><div><label>Entrega</label><select id="f_tipo"><option value="domicilio">A domicilio</option><option value="recoge">Lo recogen</option></select></div><div><label>Dirección</label><input id="f_dir" autocomplete="off"></div></div>
+  <div id="locBox" ${R?'style="display:none"':''}></div>
   <h3>Dulces</h3><input id="pbus" class="pbus" type="search" placeholder="🔍 Buscar dulce…" autocomplete="off"><div class="pgrid" id="pgrid"></div>
   <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn sec" style="flex:1 1 45%" data-a="custom">+ Dulce personalizado</button><button class="btn sec" style="flex:1 1 45%" data-a="decoLine">+ 🎀 Decoración</button><button class="btn sec" style="flex:1 1 100%" data-a="insLine">+ Insumo o envase suelto</button></div>
   <div id="customBox"></div>
@@ -458,7 +508,7 @@ function openPedido(id,rapida){
   ${id?`<div class="row" style="margin-top:12px">${o.estado!=='cancelado'?`<button class="btn bad sm" data-a="cancelPedido" data-id="${id}">Cancelar pedido</button>`:''}<button class="btn bad sm" data-a="delPedido" data-id="${id}">Eliminar</button></div>`:''}
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="savePedido">${R?'Registrar venta':'Guardar'}</button></div>`);
   setv('f_cli',o.cliente);setv('f_tel',o.tel);setv('f_mon',o.moneda);setv('f_ent',o.entrega);setv('f_hora',o.hora);setv('f_tipo',o.tipo||'domicilio');setv('f_dir',o.dir);setv('f_aj',o.ajuste||'');setv('f_cob',o.cobrado||'');setv('f_prop',o.propina||'');if(num(o.propina)||o.mensajero){const d=document.querySelector('.mas-op');if(d)d.open=true}setv('f_est',o.estado||'pendiente');if(!id||o.rapida)$('#estBox').style.display='none';setv('f_quien',o.mensajero?'mensajero':'');setv('f_not',o.notas);setv('f_tasa',o.tasa||T()||'');
-  renderPgrid();renderLines();cliMatch();renderFotos();
+  renderPgrid();renderLines();renderLoc();cliMatch();renderFotos();
 }
 function renderPgrid(){
   const qf=(($('#pbus')||{}).value||'').trim().toLowerCase(),norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -952,7 +1002,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='23 dic 2026 · fotos (reintento)';
+const APP_VER='23 dic 2026 · ruta de entregas';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1179,6 +1229,13 @@ const A={
     $('#customBox').innerHTML='';renderLines();renderPgrid()},
   closeCustom:()=>{$('#customBox').innerHTML='';MOD=null},
   modLine:i=>openMod(+i),
+  openRuta:()=>openRuta(),
+  rutaDia:d=>openRuta(d),
+  hacerRuta:()=>hacerRuta(),
+  rutaMandar:async()=>{const t=RUTA.texto||'';if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}open('https://wa.me/?text='+encodeURIComponent(t),'_blank')},
+  casaAqui:async()=>{toast('Buscando la ubicación…',8000);try{const l=await aquiAhora();cfgSet({casa:{lat:l.lat,lng:l.lng}});toast(l.prec>100?`Casa guardada (precisión ±${l.prec} m; si está lejos, repite al aire libre)`:'Casa guardada',4000);openRuta()}catch(e){toast(e.message,4000)}},
+  locAqui:async()=>{toast('Buscando la ubicación…',8000);try{const l=await aquiAhora();D.loc={lat:l.lat,lng:l.lng};renderLoc();toast(l.prec>100?`Ubicación guardada (±${l.prec} m)`:'Ubicación guardada. Toca Guardar',3500)}catch(e){toast(e.message,4000)}},
+  locQuitar:()=>{delete D.loc;renderLoc()},
   addFoto:()=>{const i=$('#fotoIn');if(i){i.value='';i.click()}},
   delFoto:k=>{if(!confirm('¿Quitar esta foto del pedido?'))return;D.fotos=(D.fotos||[]).filter((_,j)=>j!==+k);renderFotos()},
   verFoto:fid=>verFoto(fid),
@@ -1303,7 +1360,10 @@ function onEdit(e){
   if(t.id==='pbus'){renderPgrid();return}
   if(t.id==='f_cli'){cliMatch();return}
   if(t.id==='f_tipo')D._tipoTocado=1;
+  if(t.dataset.ru!==undefined&&RUTA.sel){t.checked?RUTA.sel.ids.add(t.dataset.ru):RUTA.sel.ids.delete(t.dataset.ru);return}
   if(MOD&&t.dataset.mi!==undefined){const f=MOD.filas[+t.dataset.mi];if(t.dataset.f==='i'){f.i=t.value;if(e.type==='change')renderMod()}else{f.c=t.value;renderModRes()}return}
+  if(t.id==='f_loc'&&D){const l=leerLoc(t.value);if(l){D.loc=l;renderLoc();toast('Ubicación guardada. Toca Guardar')}else if(/goo\.gl|maps\.app/i.test(t.value))toast('Ese enlace corto no trae las coordenadas. En Google Maps deja el dedo sobre el punto y copia los números que salen arriba.',7000);return}
+  if(t.id==='r_dia'&&t.value){openRuta(t.value);return}
   if(MOD&&t.id==='m_pre'){MOD.pre=t.value;renderModRes();return}
   if(MOD&&t.id==='m_can'){MOD.can=t.value;renderModRes();return}
   if(t.dataset.li!==undefined){D.items[+t.dataset.li][t.dataset.f]=num(t.value);renderTot();if(t.dataset.f==='cantidad')syncPgrid();return}
