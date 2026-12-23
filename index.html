@@ -36,7 +36,7 @@ nav button.on{color:#fff7ee;font-weight:800}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font:700 13px 'Nunito Sans',system-ui,sans-serif;white-space:nowrap;color:#6e3a22}
 .chip.on{background:var(--dark);color:#fff;border-color:var(--dark)}
-.tag{display:inline-block;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.tag{flex:none;display:inline-block;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;white-space:nowrap}
 .t-pend{background:var(--warnbg);color:var(--warn)}.t-listo{background:var(--brand2);color:var(--brand)}.t-ent{background:var(--okbg);color:var(--ok)}.t-canc{background:#eee;color:#666}.t-bad{background:var(--badbg);color:var(--bad)}
 label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:12px 0 5px}
 *,*::before,*::after{box-sizing:border-box}
@@ -149,10 +149,10 @@ h3{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:17px
 .hero{background:var(--brand);color:#fff7ee;border-radius:22px;padding:16px 18px;margin-bottom:12px}
 .hero .lbl{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.85}
 .hero .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.hero .v{font-family:var(--serif);font-weight:800;font-size:24px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .v{font-family:var(--serif);font-weight:800;font-size:clamp(19px,6.2vw,24px);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero .s{font-size:12px;opacity:.85}
-.acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.acc .btn{height:52px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:16px}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.acc .btn[data-a=newPedido]{grid-column:1/-1;order:-1}
+.acc .btn{min-height:52px;height:auto;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:16px}
 .ord .tot{display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}
 .ord .tot b{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:22px}
 .hbtn{background:var(--brand2);color:#6e2808;border:0;border-radius:12px;padding:8px 11px;font:800 13px 'Nunito Sans',system-ui,sans-serif;min-height:40px;white-space:nowrap;display:flex;align-items:center;gap:4px}
@@ -162,7 +162,8 @@ header .row:first-child{min-width:0;flex:1;margin-right:8px}
 header .row:first-child>div{min-width:0}
 header.compact h1{display:none}header.compact small{font-size:14px;font-weight:700;color:var(--ink);white-space:normal;line-height:1.2}
 header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.btn{white-space:nowrap}
+.row>*{min-width:0}
+.btn{white-space:normal;overflow-wrap:break-word;line-height:1.2;text-align:center;max-width:100%}
 /* pulido: respuesta al tocar y movimiento */
 :root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1)}
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
@@ -393,7 +394,7 @@ V.pedidos=()=>{
     const next=o.estado==='pendiente'?['listo','Marcar listo']:o.estado==='listo'?['entregado','Marcar entregado']:null;
     const _b=o.rapida?null:o.estado==='entregado'?['listo','↩ No se entregó']:o.estado==='listo'?['pendiente','↩ No está listo']:o.estado==='cancelado'?['pendiente','↩ Reactivar']:null;
     const pc=p[1]==='t-ent'?'var(--ok)':p[1]==='t-bad'?'var(--bad)':'var(--warn)';
-    h+=`<div class="card ord"><div class="row between"><b style="font-size:17px;font-weight:800">${esc(o.cliente)}</b><span class="tag ${o.rapida?'t-ent':e[1]}">${o.rapida?'Venta rápida':e[0]}</span></div>
+    h+=`<div class="card ord"><div class="row between" style="gap:8px;align-items:flex-start"><b style="font-size:17px;font-weight:800;min-width:0;overflow-wrap:anywhere;white-space:normal">${esc(o.cliente)}</b><span class="tag ${o.rapida?'t-ent':e[1]}">${o.rapida?'Venta rápida':e[0]}</span></div>
     ${o.rapida?'':`<div class="muted" style="margin-top:6px">${o.hora?`<b class="hr">${esc(o.hora)}</b> `:''}${o.tipo==='recoge'?'Lo recogen':'A domicilio'}${o.dir?' · '+esc(o.dir):''}${o.tel?' · '+esc(o.tel):''}</div>`}
     <div style="margin-top:8px;font-size:15px">${o.items.map(i=>`${fmt(num(i.cantidad))} × ${esc(i.nombre)}`).join('<br>')}</div>
     ${o.notas?`<div class="muted" style="margin-top:6px">Nota: ${esc(o.notas)}</div>`:''}
@@ -1040,7 +1041,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='23 dic 2026 · mensajes al cliente';
+const APP_VER='23 dic 2026 · botones';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1213,7 +1214,7 @@ function textoAviso(o){const f=orderTotal(o)-num(o.cobrado),pago=f>0.001?` Le re
     :`Buenas, ${o.cliente}. Le escribimos de Dulce Gustito para recordarle que hoy${o.hora?', alrededor de las '+o.hora+',':''} le estaremos entregando su pedido${o.dir?' en '+o.dir:''}.${pago} Muchas gracias.`}
 function abrirWA(o,txt){const n=waNum(o.tel);if(!n){toast('Este pedido no tiene un teléfono válido');return false}open(`https://wa.me/${n}?text=${encodeURIComponent(txt)}`,'_blank');return true}
 /* ¿toca avisar? hoy, con hora, falta 1 hora o menos y todavía no se avisó */
-function tocaAviso(o){if(o.rapida||o.avisado||!o.hora||!o.tel||o.entrega!==today()||!(o.estado==='pendiente'||o.estado==='listo'))return false;const [h,m]=o.hora.split(':').map(Number),n=new Date();return (h*60+m)-(n.getHours()*60+n.getMinutes())<=60}
+function tocaAviso(o){if(o.rapida||o.avisado||!o.hora||!o.tel||o.entrega!==today()||!(o.estado==='pendiente'||o.estado==='listo'))return false;const [h,m]=o.hora.split(':').map(Number),n=new Date(),f=(h*60+m)-(n.getHours()*60+n.getMinutes());return f<=60&&f>=-30}
 /* texto para el calendario (uso interno) */
 function resumenInterno(o){const t=orderTotal(o),c=num(o.cobrado);return `${o.cliente}${o.tel?' · '+o.tel:''}\n${o.tipo==='recoge'?'Lo recogen':'A domicilio'}${o.dir?': '+o.dir:''}\n${o.items.map(i=>fmt(num(i.cantidad))+'× '+i.nombre).join('\n')}\nTotal ${fmt(t)} ${o.moneda}${c<t-0.001?' · falta cobrar '+fmt(t-c):' · pagado'}${o.notas?'\nNota: '+o.notas:''}`}
 function calURL(title,details,loc,fecha,hora,mins){
