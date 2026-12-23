@@ -916,7 +916,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='22 dic 2026 · pedidos por día';
+const APP_VER='22 dic 2026 · cocina por tipo';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1094,11 +1094,14 @@ const entregasDe=d=>live('pedidos').filter(o=>o.entrega===d&&(o.estado==='pendie
 const pendDe=d=>live('pedidos').filter(o=>o.estado==='pendiente'&&o.entrega===d);
 function piezasDe(p){if(!p)return {n:1,noun:''};const nm=p.nombre||'';
   let n=num(p.piezas);if(!(n>0)){const m=nm.match(/\((\d+)\)|pack de (\d+)|\b(?:vaso|canoa|caja|bandeja)\s+(\d+)/i);n=m?num(m[1]||m[2]||m[3]):1}
-  let noun=(p.pieza||'').trim();if(!noun){noun=/minidonita/i.test(nm)?'minidonitas':/alfajor/i.test(nm)?'alfajores':/magdalena/i.test(nm)?'magdalenas':''}
+  let noun=(p.pieza||'').trim();if(!noun){noun=/minidonita/i.test(nm)?'minidonitas':/alfajor/i.test(nm)?'alfajores':/minimagdalena/i.test(nm)?'minimagdalenas':/magdalena/i.test(nm)?'magdalenas':''}
   return {n,noun}}
-const variante=nm=>{const i=(nm||'').indexOf(' · ');return i<0?'':nm.slice(i+3).trim()};
+/* la variante: lo que va después de " · ", o si no hay, el nombre sin la pieza ni el tamaño (ej. "cubierta de chocolate") */
+const variante=(nm,noun)=>{nm=nm||'';const i=nm.indexOf(' · ');if(i>=0)return nm.slice(i+3).trim();if(!noun)return '';
+  const st=noun.toLowerCase().replace(/(es|s)$/,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return nm.replace(/\(\s*(pack de\s*)?\d+\s*\)/gi,'').replace(/\b(vasos?|canoas?|cajas?|bandejas?|packs?)\b(\s+de)?(\s+\d+)?/gi,'').replace(new RegExp('\\b'+st+'(e?s)?\\b','i'),'').replace(/\s+/g,' ').replace(/^[\s,·-]+|[\s,·-]+$/g,'').replace(/\s+(de|con|y)$/i,'').trim()};
 /* total de piezas: {noun:{q, var:{variante:q}}} */
-function sumaPiezas(items){const T={};items.forEach(it=>{if(it.custom||it.insumo||it.deco)return;const p=byId('productos',it.productoId);let {n,noun}=piezasDe(p);if(!(n>0))n=1;if(!noun){noun=it.nombre;n=1}const q=num(it.cantidad)*n,v=noun===it.nombre?'':variante(it.nombre);const g=T[noun]=T[noun]||{q:0,v:{}};g.q+=q;if(v)g.v[v]=(g.v[v]||0)+q});return T}
+function sumaPiezas(items){const T={};items.forEach(it=>{if(it.custom||it.insumo||it.deco)return;const p=byId('productos',it.productoId);let {n,noun}=piezasDe(p);if(!(n>0))n=1;if(!noun){noun=it.nombre;n=1}const q=num(it.cantidad)*n,v=noun===it.nombre?'':variante(it.nombre,noun);const g=T[noun]=T[noun]||{q:0,v:{}};g.q+=q;if(v)g.v[v]=(g.v[v]||0)+q});return T}
 /* bloque de cantidades a hacer: una línea por cosa, con el número delante */
 function lineasPiezas(T,b){const L=[];Object.entries(T).forEach(([k,g])=>{const vs=Object.entries(g.v);
   if(vs.length>1){L.push(`${b}${fmt(g.q)} ${k}${b}`);vs.forEach(([v,q])=>L.push(`   ▸ ${fmt(q)} ${v}`))}
