@@ -319,7 +319,7 @@ function bajos(){const s=stocks();return live('insumos').filter(i=>num(i.minimo)
 /* ---------- interfaz ---------- */
 const state={v:'pedidos',f:'proximos',r:'sem'};
 let D=null;
-function toast(m){const t=$('#toast');clearTimeout(toast.h);clearTimeout(toast.g);t.classList.remove('bye');t.textContent=m;t.style.display='block';toast.h=setTimeout(()=>{t.classList.add('bye');toast.g=setTimeout(()=>{t.style.display='none';t.classList.remove('bye')},200)},2600)}
+function toast(m,ms=2600){const t=$('#toast');clearTimeout(toast.h);clearTimeout(toast.g);t.classList.remove('bye');t.textContent=m;t.style.display='block';toast.h=setTimeout(()=>{t.classList.add('bye');toast.g=setTimeout(()=>{t.style.display='none';t.classList.remove('bye')},200)},ms)}
 function sheet(h){clearTimeout(closeSheet.h);const s=$('#sheet');s.classList.remove('out');$('#sheetIn').innerHTML=h;s.classList.add('open');$('#sheetIn').scrollTop=0}
 function closeSheet(){const s=$('#sheet');D=null;MOD=null;clearTimeout(closeSheet.h);if(!s.classList.contains('open')){$('#sheetIn').innerHTML='';return}s.classList.add('out');closeSheet.h=setTimeout(()=>{s.classList.remove('open','out');$('#sheetIn').innerHTML=''},matchMedia('(prefers-reduced-motion: reduce)').matches?0:210)}
 function setv(id,v){const e=document.getElementById(id);if(e)e.value=v??''}
@@ -408,12 +408,18 @@ function cliMatch(){const v=val('f_cli').trim().toLowerCase(),h=$('#cliHint');if
 const FURL={};
 async function fotoURL(fid){const c=FURL[fid];if(c&&Date.now()-c.t<45*60e3)return c.u;const f=await tg('getFile',{file_id:fid});const u=`https://api.telegram.org/file/bot${syncCfg().token}/${f.file_path}`;FURL[fid]={u,t:Date.now()};return u}
 function llenarFotos(root){if(!root||!syncOn())return;root.querySelectorAll('img[data-fid]:not([data-ok])').forEach(im=>{im.dataset.ok=1;fotoURL(im.dataset.fid).then(u=>{im.src=u}).catch(()=>{im.classList.add('err')})})}
-async function achicar(file,max=1600){let bmp=null;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}if(!bmp)return file;
+async function achicar(file,max=1280){let bmp=null;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}if(!bmp)return file;
   const k=Math.min(1,max/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
-  return await new Promise(r=>cv.toBlob(b=>r(b||file),'image/jpeg',0.85))}
-async function subirFoto(file){const c=syncCfg(),fd=new FormData();fd.append('chat_id',c.chat);fd.append('disable_notification','true');fd.append('caption','📷 Foto de pedido'+(val('f_cli')?' · '+val('f_cli'):''));fd.append('photo',await achicar(file),'foto.jpg');
-  const r=await fetch(`https://api.telegram.org/bot${c.token}/sendPhoto`,{method:'POST',body:fd}),j=await r.json();if(!j.ok)throw new Error(j.description||r.status);
-  const ph=j.result.photo[j.result.photo.length-1];return {fid:ph.file_id,w:ph.width,h:ph.height,mid:j.result.message_id}}
+  return await new Promise(r=>cv.toBlob(b=>r(b||file),'image/jpeg',0.8))}
+async function subirFoto(file){const c=syncCfg(),blob=await achicar(file,1280),kb=Math.round(blob.size/1024);let err=null;
+  for(let i=0;i<3;i++){if(i)await new Promise(z=>setTimeout(z,2500*i));
+    try{const fd=new FormData();fd.append('chat_id',c.chat);fd.append('disable_notification','true');fd.append('caption','📷 Foto de pedido'+(val('f_cli')?' · '+val('f_cli'):''));fd.append('photo',blob,'foto.jpg');
+      const r=await fetch(`https://api.telegram.org/bot${c.token}/sendPhoto`,{method:'POST',body:fd}),j=await r.json();
+      if(!j.ok){err=new Error(j.description||r.status);if(j.error_code!==429)break;continue}
+      const ph=j.result.photo[j.result.photo.length-1];return {fid:ph.file_id,w:ph.width,h:ph.height,mid:j.result.message_id}}catch(e){err=e}}
+  /* para saber si falla la conexión o solo la foto */
+  let hay=false;try{await tg('getMe',{});hay=true}catch(e){}
+  throw new Error(hay?`Telegram responde, pero la foto (${kb} KB) no subió: ${err&&err.message||err}`:`No hay conexión con Telegram: ${err&&err.message||err}`)}
 const fotosHTML=(F,del)=>`<div class="fotos${del?'':' sm'}">${F.map((f,k)=>`<div class="ft"><img data-fid="${esc(f.fid)}" data-a="verFoto" data-id="${esc(f.fid)}" alt="📷">${del?`<button class="x" data-a="delFoto" data-id="${k}" aria-label="Quitar foto">×</button>`:''}</div>`).join('')}</div>`;
 function renderFotos(){const box=$('#fotosBox');if(!box)return;const F=D.fotos||[];
   box.innerHTML=`<h3>Fotos de referencia</h3>${F.length?fotosHTML(F,true):''}
@@ -421,7 +427,7 @@ function renderFotos(){const box=$('#fotosBox');if(!box)return;const F=D.fotos||
   <input type="file" id="fotoIn" accept="image/*" hidden>`;
   $('#fotoIn').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;if(!navigator.onLine)return toast('Sin internet: no se puede subir la foto ahora');
     toast(fs.length>1?`Subiendo ${fs.length} fotos…`:'Subiendo foto…');
-    for(const f of fs){try{const x=await subirFoto(f);if(!D)return;D.fotos=[...(D.fotos||[]),x];renderFotos()}catch(er){toast('No se pudo subir la foto. '+String(er.message||er).slice(0,60));break}}
+    for(const f of fs){try{const x=await subirFoto(f);if(!D)return;D.fotos=[...(D.fotos||[]),x];renderFotos()}catch(er){toast('No se pudo subir la foto. '+String(er.message||er).slice(0,140),9000);break}}
     if(D&&(D.fotos||[]).length)toast('Foto lista. Toca Guardar para que quede en el pedido')};
   llenarFotos(box)}
 async function verFoto(fid){const u=await fotoURL(fid).catch(()=>null);if(!u)return toast('No se pudo abrir la foto (¿sin internet?)');
@@ -946,7 +952,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='23 dic 2026 · fotos en pedidos';
+const APP_VER='23 dic 2026 · fotos (reintento)';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
