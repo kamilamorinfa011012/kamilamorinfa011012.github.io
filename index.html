@@ -106,6 +106,10 @@ th{color:var(--muted);font-weight:700;font-size:12px}
 h2{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:22px;margin:6px 0 12px}
 h3{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:17px;margin:18px 0 8px}
 .row.bad b{color:var(--bad)}
+.mview{position:fixed;inset:0;z-index:300;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.mtop{display:flex;gap:8px;padding:10px 12px}.mtop input{flex:1;min-width:0}#mmap{flex:1;min-height:0}
+#mres{display:flex;flex-direction:column;gap:4px;padding:0 12px;max-height:35vh;overflow:auto}.mr{text-align:left;border:0;background:var(--card);border-radius:10px;padding:9px 12px;font:600 14px 'Nunito Sans',system-ui,sans-serif;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.mbot{padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);box-shadow:0 -2px 10px rgba(60,18,3,.08)}.mbot p{margin:0 0 8px;font-size:14px;color:var(--muted)}
 .locok{background:#e6f2e6;color:#2d5a2d;border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:14px}.locok a{color:inherit;font-weight:800}
 .rbtn{display:flex;justify-content:center;width:100%;height:auto;min-height:48px;white-space:normal;text-align:center;text-decoration:none;margin-top:8px;padding:10px 14px;box-sizing:border-box}
 #rutaRes a:not(.btn),.locok a{color:var(--brand);font-weight:800}
@@ -445,7 +449,33 @@ function aquiAhora(){return new Promise((ok,no)=>{if(!navigator.geolocation)retu
   navigator.geolocation.getCurrentPosition(p=>ok({lat:Math.round(p.coords.latitude*1e6)/1e6,lng:Math.round(p.coords.longitude*1e6)/1e6,prec:Math.round(p.coords.accuracy)}),e=>no(new Error(e.code===1?'No diste permiso de ubicación':'No se pudo saber la ubicación')),{enableHighAccuracy:true,timeout:20000,maximumAge:0})})}
 function renderLoc(){const b=$('#locBox');if(!b||!D)return;const l=D.loc;
   b.innerHTML=`<label>📍 Ubicación en el mapa <span class="muted">(para la ruta)</span></label>${l?`<div class="row between locok"><span>✓ Guardada · <a href="${mapaDe(l)}" target="_blank" rel="noopener">ver en el mapa</a></span><button class="lk" data-a="locQuitar">Quitar</button></div>`:''}
-  <div class="row" style="gap:8px"><input id="f_loc" placeholder="Pega el enlace de ubicación" autocomplete="off" style="flex:1"><button class="btn sec sm" data-a="locAqui">Estoy aquí</button></div>`}
+  <button class="btn sec block" data-a="locMapa" style="margin-bottom:8px">🗺️ ${l?'Mover el punto en el mapa':'Marcar en el mapa'}</button>
+  <div class="row" style="gap:8px"><input id="f_loc" placeholder="o pega el enlace de ubicación" autocomplete="off" style="flex:1"><button class="btn sec sm" data-a="locAqui">Estoy aquí</button></div>`}
+/* mapa para marcar el punto a mano (OpenStreetMap con Leaflet; se carga la primera vez que se abre) */
+let LEAF=null;
+function cargarLeaflet(){if(window.L)return Promise.resolve();if(LEAF)return LEAF;
+  LEAF=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+    const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=()=>ok();j.onerror=()=>{LEAF=null;no(new Error('No se pudo cargar el mapa (¿sin internet?)'))};document.head.appendChild(j)});return LEAF}
+const MP={map:null,mk:null,cb:null};
+async function abrirMapa(ini,dir,cb){try{await cargarLeaflet()}catch(e){return toast(e.message,4000)}
+  MP.cb=cb;const ov=document.createElement('div');ov.className='mview';
+  ov.innerHTML=`<div class="mtop"><input id="m_bus" type="search" placeholder="Buscar dirección o lugar…" value="${esc(dir||'')}"><button class="btn sm" data-a="mapaBuscar">Buscar</button></div>
+  <div id="mres"></div><div id="mmap"></div>
+  <div class="mbot"><p id="mhint">Toca el mapa donde está la casa del cliente. Puedes arrastrar el punto.</p><div class="row"><button class="btn sec" data-a="mapaCerrar">Cancelar</button><button class="btn" style="flex:1" data-a="mapaUsar" id="musar" disabled>Usar este punto</button></div></div>`;
+  document.body.appendChild(ov);$('#m_bus').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buscarMapa()}});
+  const c=ini||DB.config.casa||{lat:23.1136,lng:-82.3666};
+  MP.map=L.map('mmap',{zoomControl:true}).setView([c.lat,c.lng],ini?17:13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(MP.map);
+  MP.mk=null;if(ini)ponerPunto(ini);
+  if(DB.config.casa)L.circleMarker([DB.config.casa.lat,DB.config.casa.lng],{radius:7,color:'#581b04',fillColor:'#fbe6cd',fillOpacity:1}).addTo(MP.map).bindTooltip('Casa');
+  MP.map.on('click',e=>ponerPunto({lat:e.latlng.lat,lng:e.latlng.lng}));setTimeout(()=>MP.map.invalidateSize(),60)}
+function ponerPunto(l){if(MP.mk)MP.mk.setLatLng([l.lat,l.lng]);else{MP.mk=L.marker([l.lat,l.lng],{draggable:true}).addTo(MP.map)}$('#musar').disabled=false;$('#mhint').textContent='Si no está exacto, arrastra el punto o toca otro lugar.'}
+function cerrarMapa(){if(MP.map){MP.map.remove();MP.map=null}document.querySelectorAll('.mview').forEach(x=>x.remove())}
+async function buscarMapa(){const q=val('m_bus').trim();if(!q)return;$('#mres').innerHTML='<div class="mr muted">Buscando…</div>';
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=cu&accept-language=es&q='+encodeURIComponent(q));const R=await r.json();
+    if(!R.length){$('#mres').innerHTML='<div class="mr muted">No lo encontré. Busca una calle o un lugar cercano, o mueve el mapa y toca el punto.</div>';return}
+    $('#mres').innerHTML=R.map((x,i)=>`<button class="mr" data-a="mapaIr" data-id="${x.lat},${x.lon}">${esc(x.display_name.split(', ').slice(0,4).join(', '))}</button>`).join('')}
+  catch(e){$('#mres').innerHTML='<div class="mr muted">No se pudo buscar ahora. Mueve el mapa y toca el punto.</div>'}}
 function distKm(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 /* orden más corto desde la casa: vecino más cercano y luego mejora 2-opt */
 function ordenRuta(casa,P){if(P.length<2)return P.slice();const d=(a,b)=>distKm(a.loc,b.loc),S={loc:casa};let rest=P.slice(),cur=S,R=[];
@@ -478,7 +508,7 @@ function hacerRuta(){const casa=DB.config.casa;if(!casa)return toast('Primero gu
   ${R.length?`<b>Orden más corto (${fmt(km,1)} km en línea recta)</b><ol class="rlist">${R.map(o=>`<li><b>${esc(o.cliente)}</b>${o.hora?` <span class="hr">${esc(o.hora)}</span>`:''}<div class="muted" style="font-size:13px">${esc(o.dir||'')} · ${cob(o)}</div></li>`).join('')}</ol>
   ${TR.map((G,k)=>`<a class="btn rbtn" target="_blank" rel="noopener" href="${url(k?TR[k-1][TR[k-1].length-1].loc:casa,G)}">🗺️ ${TR.length>1?`Parte ${k+1} en Google Maps · paradas ${k*4+1}–${k*4+G.length}`:'Abrir en Google Maps'}</a>`).join('')}
   ${TR.length>1?'<p class="muted" style="font-size:13px;margin:6px 0 0">Google Maps deja pocas paradas por enlace: al terminar una parte, abre la siguiente.</p>':''}`:''}
-  ${sin.length?`<div style="margin-top:${R.length?12:0}px"><b style="color:var(--warn)">Sin ubicación (ponlos tú en la ruta):</b>${sin.map(o=>`<div style="margin-top:4px">• ${esc(o.cliente)}: ${esc(o.dir||'sin dirección')}${o.dir?` · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.dir+', La Habana')}">buscar</a>`:''}</div>`).join('')}<p class="muted" style="font-size:13px;margin:6px 0 0">Para la próxima: abre el pedido y pega su ubicación, o toca "Estoy aquí" cuando estés en la puerta.</p></div>`:''}
+  ${sin.length?`<div style="margin-top:${R.length?12:0}px"><b style="color:var(--warn)">Sin ubicación (ponlos tú en la ruta):</b>${sin.map(o=>`<div style="margin-top:4px">• ${esc(o.cliente)}: ${esc(o.dir||'sin dirección')} · <button class="lk" data-a="rutaMarcar" data-id="${o.id}">🗺️ marcar en el mapa</button></div>`).join('')}<p class="muted" style="font-size:13px;margin:6px 0 0">Al marcarlo, se guarda en el cliente para las próximas veces.</p></div>`:''}
   <button class="btn sec block" style="margin-top:10px" data-a="rutaMandar">📤 Mandar la ruta (al mensajero o a ti)</button></div>`;
   $('#rutaRes').scrollIntoView({behavior:'smooth',block:'start'})}
 function openPedido(id,rapida){
@@ -1002,7 +1032,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='23 dic 2026 · ruta de entregas';
+const APP_VER='23 dic 2026 · marcar en el mapa';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1236,6 +1266,12 @@ const A={
   casaAqui:async()=>{toast('Buscando la ubicación…',8000);try{const l=await aquiAhora();cfgSet({casa:{lat:l.lat,lng:l.lng}});toast(l.prec>100?`Casa guardada (precisión ±${l.prec} m; si está lejos, repite al aire libre)`:'Casa guardada',4000);openRuta()}catch(e){toast(e.message,4000)}},
   locAqui:async()=>{toast('Buscando la ubicación…',8000);try{const l=await aquiAhora();D.loc={lat:l.lat,lng:l.lng};renderLoc();toast(l.prec>100?`Ubicación guardada (±${l.prec} m)`:'Ubicación guardada. Toca Guardar',3500)}catch(e){toast(e.message,4000)}},
   locQuitar:()=>{delete D.loc;renderLoc()},
+  locMapa:()=>abrirMapa(D.loc,val('f_dir'),l=>{D.loc=l;renderLoc();toast('Ubicación guardada. Toca Guardar')}),
+  mapaBuscar:()=>buscarMapa(),
+  rutaMarcar:id=>{const o=byId('pedidos',id);if(!o)return;abrirMapa(null,o.dir,l=>{put('pedidos',{...o,loc:l});toast('Ubicación guardada');openRuta();hacerRuta()})},
+  mapaIr:v=>{const [a,b]=v.split(',').map(Number);MP.map.setView([a,b],17);ponerPunto({lat:a,lng:b});$('#mres').innerHTML=''},
+  mapaCerrar:()=>cerrarMapa(),
+  mapaUsar:()=>{if(!MP.mk)return;const p=MP.mk.getLatLng(),l={lat:Math.round(p.lat*1e6)/1e6,lng:Math.round(p.lng*1e6)/1e6},cb=MP.cb;cerrarMapa();cb&&cb(l)},
   addFoto:()=>{const i=$('#fotoIn');if(i){i.value='';i.click()}},
   delFoto:k=>{if(!confirm('¿Quitar esta foto del pedido?'))return;D.fotos=(D.fotos||[]).filter((_,j)=>j!==+k);renderFotos()},
   verFoto:fid=>verFoto(fid),
@@ -1364,6 +1400,7 @@ function onEdit(e){
   if(MOD&&t.dataset.mi!==undefined){const f=MOD.filas[+t.dataset.mi];if(t.dataset.f==='i'){f.i=t.value;if(e.type==='change')renderMod()}else{f.c=t.value;renderModRes()}return}
   if(t.id==='f_loc'&&D){const l=leerLoc(t.value);if(l){D.loc=l;renderLoc();toast('Ubicación guardada. Toca Guardar')}else if(/goo\.gl|maps\.app/i.test(t.value))toast('Ese enlace corto no trae las coordenadas. En Google Maps deja el dedo sobre el punto y copia los números que salen arriba.',7000);return}
   if(t.id==='r_dia'&&t.value){openRuta(t.value);return}
+  if(t.id==='m_bus')return;
   if(MOD&&t.id==='m_pre'){MOD.pre=t.value;renderModRes();return}
   if(MOD&&t.id==='m_can'){MOD.can=t.value;renderModRes();return}
   if(t.dataset.li!==undefined){D.items[+t.dataset.li][t.dataset.f]=num(t.value);renderTot();if(t.dataset.f==='cantidad')syncPgrid();return}
