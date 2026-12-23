@@ -1041,7 +1041,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='23 dic 2026 · botones';
+const APP_VER='23 dic 2026 · WhatsApp Business';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1056,7 +1056,8 @@ V.ajustes=()=>{
   <p class="muted help">1) Toca "Enviar mis datos" y manda el archivo al grupo de Telegram del negocio. El bot lo lee para los avisos. 2) En el otro teléfono descarga ese archivo del grupo y toca "Recibir datos". Hagan lo mismo al revés y los dos quedan iguales. No se duplica nada.</p>
   <div class="row"><button class="btn" style="flex:1" data-a="exportar">Enviar mis datos</button><button class="btn sec" style="flex:1" data-a="importar">Recibir datos</button></div>
   <p class="muted">Último envío: ${DB.lastExport?new Date(DB.lastExport).toLocaleString('es'):'nunca'}. Ese mismo archivo sirve de copia de seguridad.</p></div>
-  <div class="card"><b>Este teléfono</b><label>Nombre (aparece en el archivo que envías)</label><input id="s_dev" value="${esc(DB.deviceName||'')}" placeholder="Ej: Kamila"><button class="btn sec block" style="margin-top:8px" data-a="saveDev">Guardar nombre</button></div>
+  <div class="card"><b>Este teléfono</b><label>Nombre (aparece en el archivo que envías)</label><input id="s_dev" value="${esc(DB.deviceName||'')}" placeholder="Ej: Kamila"><button class="btn sec block" style="margin-top:8px" data-a="saveDev">Guardar nombre</button>
+  <label>Mensajes a los clientes con</label><select id="s_wa">${[['business','WhatsApp Business'],['normal','WhatsApp normal'],['preguntar','Preguntar cada vez']].map(([v,t])=>`<option value="${v}" ${waApp()===v?'selected':''}>${t}</option>`).join('')}</select></div>
   <div class="card"><b>Datos</b><p class="muted">${live('pedidos').length} pedidos · ${live('insumos').length} insumos · ${live('productos').length} dulces · ${n} registros en total</p>
   <button class="btn bad block" data-a="borrarTodo">Borrar todo en este teléfono</button></div>
   <div class="card"><b>🔄 Sincronización automática</b>
@@ -1212,7 +1213,12 @@ function textoConfirmar(o){return `Buenas, ${o.cliente}. Le escribimos de Dulce 
 function textoAviso(o){const f=orderTotal(o)-num(o.cobrado),pago=f>0.001?` Le recordamos que el importe pendiente es de ${o.moneda==='USD'?fmt(f):fmt(f,0)} ${o.moneda}.`:'';
   return o.tipo==='recoge'?`Buenas, ${o.cliente}. Le escribimos de Dulce Gustito para recordarle que su pedido estará listo para recoger hoy${o.hora?' a las '+o.hora:''}.${pago} Muchas gracias.`
     :`Buenas, ${o.cliente}. Le escribimos de Dulce Gustito para recordarle que hoy${o.hora?', alrededor de las '+o.hora+',':''} le estaremos entregando su pedido${o.dir?' en '+o.dir:''}.${pago} Muchas gracias.`}
-function abrirWA(o,txt){const n=waNum(o.tel);if(!n){toast('Este pedido no tiene un teléfono válido');return false}open(`https://wa.me/${n}?text=${encodeURIComponent(txt)}`,'_blank');return true}
+/* con qué WhatsApp se abre el mensaje en este teléfono (se guarda solo en el teléfono) */
+const waApp=()=>{try{return localStorage.getItem('dg_wa')||'business'}catch(e){return 'business'}};
+function abrirWA(o,txt){const n=waNum(o.tel);if(!n){toast('Este pedido no tiene un teléfono válido');return false}
+  const u=waLink(n,txt);if(u.startsWith('intent:'))location.href=u;else open(u,'_blank');return true}
+function waLink(n,txt){const web=`https://wa.me/${n}?text=${encodeURIComponent(txt)}`,pk={business:'com.whatsapp.w4b',normal:'com.whatsapp'}[waApp()];
+  return pk&&/Android/i.test(navigator.userAgent)?`intent://send?phone=${n}&text=${encodeURIComponent(txt)}#Intent;scheme=whatsapp;package=${pk};S.browser_fallback_url=${encodeURIComponent(web)};end`:web}
 /* ¿toca avisar? hoy, con hora, falta 1 hora o menos y todavía no se avisó */
 function tocaAviso(o){if(o.rapida||o.avisado||!o.hora||!o.tel||o.entrega!==today()||!(o.estado==='pendiente'||o.estado==='listo'))return false;const [h,m]=o.hora.split(':').map(Number),n=new Date(),f=(h*60+m)-(n.getHours()*60+n.getMinutes());return f<=60&&f>=-30}
 /* texto para el calendario (uso interno) */
@@ -1412,15 +1418,16 @@ function onEdit(e){
   if(t.id==='s_cost'&&e.type==='change'){cfgSet({costeo:t.value});toast('Guardado')}
   if(t.id==='k_ins'){const o=t.value==='__otro';$('#k_descBox').style.display=o?'':'none';$('#k_canBox').style.visibility=o?'hidden':'';$('#k_nsBox').style.display=o?'none':'flex';$('#k_nsTip').style.display=o?'none':''}
   if(t.id==='tq'){state.tq=t.value;$('#xlsBox').innerHTML=htmlTabla();return}
+  if(t.id==='s_wa'&&e.type==='change'){try{localStorage.setItem('dg_wa',t.value)}catch(er){}toast('Guardado en este teléfono');return}
+  if(t.id==='r_dia'&&t.value&&e.type==='change'){openRuta(t.value);return}
+  if(t.dataset.ru!==undefined&&RUTA.sel&&e.type==='change'){t.checked?RUTA.sel.ids.add(t.dataset.ru):RUTA.sel.ids.delete(t.dataset.ru);return}
+  if(t.id==='m_bus')return;
   if(!D)return;
   if(t.id==='pbus'){renderPgrid();return}
   if(t.id==='f_cli'){cliMatch();return}
   if(t.id==='f_tipo')D._tipoTocado=1;
-  if(t.dataset.ru!==undefined&&RUTA.sel){t.checked?RUTA.sel.ids.add(t.dataset.ru):RUTA.sel.ids.delete(t.dataset.ru);return}
   if(MOD&&t.dataset.mi!==undefined){const f=MOD.filas[+t.dataset.mi];if(t.dataset.f==='i'){f.i=t.value;if(e.type==='change')renderMod()}else{f.c=t.value;renderModRes()}return}
   if(t.id==='f_loc'&&D){const l=leerLoc(t.value);if(l){D.loc=l;renderLoc();toast('Ubicación guardada. Toca Guardar')}else if(/goo\.gl|maps\.app/i.test(t.value))toast('Ese enlace corto no trae las coordenadas. En Google Maps deja el dedo sobre el punto y copia los números que salen arriba.',7000);return}
-  if(t.id==='r_dia'&&t.value){openRuta(t.value);return}
-  if(t.id==='m_bus')return;
   if(MOD&&t.id==='m_pre'){MOD.pre=t.value;renderModRes();return}
   if(MOD&&t.id==='m_can'){MOD.can=t.value;renderModRes();return}
   if(t.dataset.li!==undefined){D.items[+t.dataset.li][t.dataset.f]=num(t.value);renderTot();if(t.dataset.f==='cantidad')syncPgrid();return}
