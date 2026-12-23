@@ -146,6 +146,22 @@ h3{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:17px
 .hr{display:inline-block;background:var(--brand2);color:var(--brand);border-radius:8px;padding:1px 7px;font-weight:800;margin-right:2px}
 .datehead{font-family:var(--serif);font-weight:800;margin:16px 2px 8px;font-size:18px;color:var(--brand)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.filtro{margin:0 0 8px}
+.clist{padding:2px 16px}.clist .cprod{margin:0;padding:12px 0;border-radius:0;box-shadow:none;background:none;border-bottom:1px solid var(--line)}.clist .cprod:last-child{border-bottom:0}
+details.cday>summary{list-style:none;cursor:pointer;align-items:flex-start;position:relative;padding-right:24px}details.cday>summary::after{content:'›';position:absolute;right:0;top:2px;font-size:22px;line-height:1;color:var(--muted);transform:rotate(90deg);transition:transform .2s}details.cday[open]>summary::after{transform:rotate(-90deg)}details.cday>summary::-webkit-details-marker{display:none}
+details.cday>summary .cres{display:block;font-size:12.5px;margin-top:2px}details.cday[open]>summary{margin-bottom:6px}
+details.grp>summary{list-style:none;display:flex;flex-direction:column;gap:2px;cursor:pointer;position:relative;padding-right:24px}details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::after{content:'›';position:absolute;right:2px;top:50%;transform:translateY(-50%) rotate(90deg);font-size:22px;color:var(--muted);transition:transform .2s}details.grp[open]>summary::after{transform:translateY(-50%) rotate(-90deg)}
+details.grp>summary .muted{font-size:13px}.sub{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.hoybar{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--brand);color:#fff7ee;border-radius:18px;padding:10px 12px;margin-bottom:10px}
+.hoybar div{display:flex;flex-direction:column;min-width:0}.hoybar b{font:800 18px/1.1 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hoybar span{font-size:11.5px;opacity:.85;line-height:1.2}
+.mini{display:flex;gap:8px;margin-bottom:10px}.mini .btn{flex:1}
+.fab{position:fixed;right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:6;width:60px;height:60px;border-radius:20px;border:0;background:var(--dark);color:#fff7ee;box-shadow:0 8px 22px rgba(88,27,4,.35);display:flex;align-items:center;justify-content:center}
+.fab svg{width:28px;height:28px}
+.avisos.plegado>summary{list-style:none}.avisos.plegado>summary::-webkit-details-marker{display:none}.avisos.plegado[open]>summary b{visibility:hidden}
+.its{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;font-size:14.5px;line-height:1.35}.its b{font-weight:800}
+.meta{margin-top:4px;font-size:13.5px}
+.card.ord .tot{margin-top:8px;padding-top:8px}
 .hero{background:var(--brand);color:#fff7ee;border-radius:22px;padding:16px 18px;margin-bottom:12px}
 .hero .lbl{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.85}
 .hero .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
@@ -337,13 +353,15 @@ function val(id){const e=document.getElementById(id);return e?e.value:''}
 function insOptions(sel,soloBase,excluir){return live('insumos').filter(x=>(!soloBase||!x.prep)&&x.id!==excluir).sort(byName).map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${x.prep?'🥣 ':''}${esc(x.nombre)} (${x.unidad})</option>`).join('')}
 
 setInterval(()=>{if(state.v==='pedidos'&&!document.querySelector('#sheet.open')&&!document.querySelector('.mview,.fview')&&document.visibilityState==='visible'&&live('pedidos').some(tocaAviso))render()},60000);
+const DST={};document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k)DST[d.dataset.k]=d.open},true);
+function abrirGuardados(){document.querySelectorAll('#main details[data-k]').forEach(d=>{if(d.dataset.k in DST)d.open=DST[d.dataset.k]})}
 addEventListener('resize',()=>{const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px')});
 function render(){
   const _f=new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});$('#sub').textContent=(state.v==='pedidos'?_f.charAt(0).toUpperCase()+_f.slice(1)+' · ':'')+(T()?`1 USD = ${fmt(T())} CUP`:'sin tasa del día');
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===state.v));
   $('#hacts').style.display=state.v==='pedidos'?'none':'flex';$('#hsend').style.display=state.v==='pedidos'?'flex':'none';{const lb=$('#hsend .lbl');if(lb)lb.textContent=syncOn()?'Sincronizar':'Enviar datos'}{const n=sinEnviar(),hs=$('#hsend');let c=hs.querySelector('.cnt');if(!c){c=document.createElement('span');c.className='cnt';hs.appendChild(c)}c.textContent=n?String(n):'';c.style.display=n?'':'none'}document.querySelector('header').classList.toggle('compact',state.v!=='pedidos');
   {const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px')}
-  setTimeout(()=>llenarFotos($('#main')),0);
+  setTimeout(()=>{abrirGuardados();llenarFotos($('#main'))},0);
   $('#main').innerHTML=(VIEW?`<div class="alert" style="display:flex;justify-content:space-between;align-items:center"><span>📁 Viendo el año <b>${esc(VIEW.anio)}</b> (solo lectura)</span><button class="btn sm" data-a="salirArchivo">Salir</button></div>`:'')+(V[state.v]||V.pedidos)();
   if($('#s_cost'))$('#s_cost').value=DB.config.costeo==='ultimo'?'ultimo':'maximo';if($('#s_base'))$('#s_base').value=B();
 }
@@ -357,15 +375,18 @@ V.pedidos=()=>{
    const nHoy=P.filter(o=>o.entrega===t&&(o.estado==='pendiente'||o.estado==='listo')).length;
    const porCob=P.reduce((a,o)=>{const f=orderTotal(o)-num(o.cobrado);return f>0.001?a+conv(f,o.moneda,'CUP',o.tasa||T()):a},0);
    const gan=P.filter(o=>o.entrega===t).reduce((a,o)=>a+orderTotalIn(o)-orderCost(o),0);
-   h+=`<div class="hero"><div class="lbl">Hoy</div><div class="grid3"><div><div class="v">${nHoy}</div><div class="s">entregas</div></div><div><div class="v">${porCob>=10000?fmt(porCob/1000,1)+'<small style="font-size:14px"> mil</small>':fmt(porCob,0)}</div><div class="s">CUP por cobrar</div></div><div><div class="v">${fmt(gan)}</div><div class="s">${B()} ganancia</div></div></div></div>
-   <div class="acc"><button class="btn sec" data-a="ventaRapida">${ICO.rayo}Venta rápida</button><button class="btn sec" data-a="openRuta">🛵 Ruta</button><button class="btn" data-a="newPedido">${ICO.mas}Nuevo pedido</button></div>`}
+   h+=`<div class="hoybar"><div><b>${nHoy}</b><span>entrega${nHoy===1?'':'s'} hoy</span></div><div><b>${porCob>=10000?fmt(porCob/1000,1)+' mil':fmt(porCob,0)}</b><span>CUP por cobrar</span></div><div><b>${fmt(gan)}</b><span>${B()} ganancia hoy</span></div></div>
+   <div class="mini"><button class="btn sm sec" data-a="ventaRapida">⚡ Venta rápida</button><button class="btn sm sec" data-a="openRuta">🛵 Ruta</button></div>
+   <button class="fab" data-a="newPedido" aria-label="Nuevo pedido">${ICO.mas}</button>`}
   if(!T())h+=`<div class="alert">Pon la tasa del día en Ajustes para ver las conversiones USD/CUP.</div>`;
   const n=live('pedidos').length;
   {const av=[],at=atrasados(),ns=sinEnviar(),lc=listaCompras();
-   if(at.length)av.push(['bad','⏰',`${at.length} ${at.length===1?'pedido atrasado sin marcar':'pedidos atrasados sin marcar'}`,'verAtrasados','','Revisar']);
-   if(n&&ns&&(Date.now()-(DB.lastExport||0))>36e5*(syncOn()?0.1:3))av.push(['warn',syncOn()?'🔄':'📤',`${ns} ${ns===1?'cambio sin sincronizar':'cambios sin sincronizar'}`,'exportar','',syncOn()?'Sincronizar':'Enviar']);
-   if(lc.length)av.push(['warn','🛒',`${lc.length} ${lc.length===1?'cosa para comprar':'cosas para comprar'}`,'go','inventario','Ver']);
-   if(av.length)h+=`<div class="avisos">${av.map(a=>`<div class="av ${a[0]}" data-a="${a[3]}" ${a[4]?`data-id="${a[4]}"`:''}><span>${a[1]}</span><span class="t">${a[2]}</span><b>${a[5]} ›</b></div>`).join('')}</div>`}
+   if(at.length)av.push(['bad','⏰',`${at.length} ${at.length===1?'pedido atrasado sin marcar':'pedidos atrasados sin marcar'}`,'verAtrasados','','Revisar',`${at.length} atrasado${at.length>1?'s':''}`]);
+   if(n&&ns&&!syncOn()&&(Date.now()-(DB.lastExport||0))>36e5*3)av.push(['warn',syncOn()?'🔄':'📤',`${ns} ${ns===1?'cambio sin sincronizar':'cambios sin sincronizar'}`,'exportar','',syncOn()?'Sincronizar':'Enviar',`${ns} sin enviar`]);
+   if(lc.length)av.push(['warn','🛒',`${lc.length} ${lc.length===1?'cosa para comprar':'cosas para comprar'}`,'go','inventario','Ver',`${lc.length} para comprar`]);
+   const fila=a=>`<div class="av ${a[0]}" data-a="${a[3]}" ${a[4]?`data-id="${a[4]}"`:''}><span>${a[1]}</span><span class="t">${a[2]}</span><b>${a[5]} ›</b></div>`;
+   if(av.length===1)h+=`<div class="avisos">${fila(av[0])}</div>`;
+   else if(av.length)h+=`<details class="avisos plegado" data-k="avisos"><summary class="av ${av.some(a=>a[0]==='bad')?'bad':'warn'}"><span>🔔</span><span class="t">${av.map(a=>a[6]).join(' · ')}</span><b>Ver ›</b></summary>${av.map(fila).join('')}</details>`}
   const mn=addDays(t,1),act=o=>o.estado==='pendiente'||o.estado==='listo';
   const nH=live('pedidos').filter(o=>o.entrega===t&&act(o)).length,nM=live('pedidos').filter(o=>o.entrega===mn&&act(o)).length;
   const F=[['hoy',`Hoy${nH?' ('+nH+')':''}`],['manana',`Mañana${nM?' ('+nM+')':''}`],['proximos','Por hacer y entregar'],['cobrar','Por cobrar'],['todos','Todos']];
@@ -394,17 +415,17 @@ V.pedidos=()=>{
     const next=o.estado==='pendiente'?['listo','Marcar listo']:o.estado==='listo'?['entregado','Marcar entregado']:null;
     const _b=o.rapida?null:o.estado==='entregado'?['listo','↩ No se entregó']:o.estado==='listo'?['pendiente','↩ No está listo']:o.estado==='cancelado'?['pendiente','↩ Reactivar']:null;
     const pc=p[1]==='t-ent'?'var(--ok)':p[1]==='t-bad'?'var(--bad)':'var(--warn)';
-    h+=`<div class="card ord"><div class="row between" style="gap:8px;align-items:flex-start"><b style="font-size:17px;font-weight:800;min-width:0;overflow-wrap:anywhere;white-space:normal">${esc(o.cliente)}</b><span class="tag ${o.rapida?'t-ent':e[1]}">${o.rapida?'Venta rápida':e[0]}</span></div>
-    ${o.rapida?'':`<div class="muted" style="margin-top:6px">${o.hora?`<b class="hr">${esc(o.hora)}</b> `:''}${o.tipo==='recoge'?'Lo recogen':'A domicilio'}${o.dir?' · '+esc(o.dir):''}${o.tel?' · '+esc(o.tel):''}</div>`}
-    <div style="margin-top:8px;font-size:15px">${o.items.map(i=>`${fmt(num(i.cantidad))} × ${esc(i.nombre)}`).join('<br>')}</div>
+    h+=`<div class="card ord"><div class="row between" style="gap:8px;align-items:flex-start"><b style="font-size:17px;font-weight:800;min-width:0;overflow-wrap:anywhere;white-space:normal">${esc(o.cliente)}${o.confirmado?' <span title="Confirmación enviada" style="font-size:13px">💬</span>':''}</b><span class="tag ${o.rapida?'t-ent':e[1]}">${o.rapida?'Venta rápida':e[0]}</span></div>
+    ${o.rapida?'':`<div class="muted meta">${o.hora?`<b class="hr">${esc(o.hora)}</b> `:''}${o.tipo==='recoge'?'Lo recogen':'🛵 '+(o.dir?esc(o.dir):'A domicilio')}</div>`}
+    ${(()=>{const env=i=>i.insumo||/^(caja|termopack|jaba|bolsa|envase|empaque)/i.test(i.nombre||''),D1=o.items.filter(i=>!env(i)),E=o.items.filter(env),ne=E.reduce((a,i)=>a+num(i.cantidad),0);
+      return `<div class="its">${D1.map(i=>`<span><b>${fmt(num(i.cantidad))}</b> ${esc(i.nombre)}</span>`).join('')}${ne?`<span class="muted">+ ${fmt(ne)} envase${ne===1?'':'s'}</span>`:''}</div>`})()}
     ${o.notas?`<div class="muted" style="margin-top:6px">Nota: ${esc(o.notas)}</div>`:''}
     ${(o.fotos||[]).length&&syncOn()?fotosHTML(o.fotos,false):(o.fotos||[]).length?`<div class="muted" style="margin-top:6px">📷 ${o.fotos.length} foto${o.fotos.length>1?'s':''} (activa la sincronización para verlas)</div>`:''}
     <div class="tot"><b>${fmtM(orderTotal(o),o.moneda)} ${o.moneda}${num(o.propina)?`<span class="muted" style="font-size:13px;font-weight:700"> + ${fmt(num(o.propina))} propina</span>`:''}</b><span style="font-size:13px;font-weight:800;color:${pc}">${p[0]}</span></div>
-    <div class="acts">${next?`<button class="btn sm" data-a="estado" data-id="${o.id}" data-e="${next[0]}">${next[1]}</button>`:''}
-    ${p[0]!=='Cobrado'&&o.estado!=='cancelado'?`<button class="btn sm sec" data-a="cobrar" data-id="${o.id}">Cobrado todo</button>`:''}
+    <div class="acts">${next?`<button class="btn sm" data-a="estado" data-id="${o.id}" data-e="${next[0]}">${next[1]}</button>`:p[0]!=='Cobrado'&&o.estado!=='cancelado'?`<button class="btn sm" data-a="cobrar" data-id="${o.id}">Cobrado todo</button>`:''}
     <button class="btn sm sec mas" data-a="accPedido" data-id="${o.id}" aria-label="Más acciones">⋯</button></div>
     ${tocaAviso(o)?`<button class="btn block waav" data-a="waAviso" data-id="${o.id}">⏰ Falta poco para las ${esc(o.hora)}: ${o.tipo==='recoge'?'recordarle que pase':'avisarle que va en camino'}</button>`:''}
-    ${o.confirmado||o.avisado?`<div class="muted" style="font-size:12.5px;margin-top:6px">${o.confirmado?'💬 Confirmación enviada':''}${o.confirmado&&o.avisado?' · ':''}${o.avisado?'⏰ Aviso enviado':''}</div>`:''}</div>`;
+</div>`;
   });h+='</section>'});
   return h;
 };
@@ -645,26 +666,26 @@ V.cocina=()=>{
   const t=today();
   const P=live('pedidos').filter(o=>o.estado==='pendiente').sort((a,b)=>(a.entrega||'').localeCompare(b.entrega||''));
   const m1=addDays(t,1),m2=addDays(t,2),nE=entregasDe(m1).length,nC=pendDe(m2).length;
-  let h=`<div class="card"><b>Avisos para mañana</b><p class="muted help">Tócalos por la noche, cuando ya no entren más pedidos. Cada botón abre Google Calendar con un evento de día completo para mañana. Toca Guardar.</p>
+  let h=`<h2>Lo que hay que hacer</h2>`;const cal=`<details class="card grp" data-k="cal"><summary><b>📅 Avisos en el calendario</b><span class="muted">entregas de mañana (${nE}) · qué hacer (${nC})</span></summary><p class="muted help" style="margin-top:10px">Tócalos por la noche, cuando ya no entren más pedidos. Cada botón abre Google Calendar con un evento de día completo para mañana. Toca Guardar.</p>
   <button class="btn block" ${nE?'':'disabled style="opacity:.5"'} data-a="calEntregas" data-id="${m1}">Calendario: entregas de mañana (${nE})</button>
-  <button class="btn sec block" style="margin-top:6px" ${nC?'':'disabled style="opacity:.5;margin-top:6px"'} data-a="calCocina" data-id="${m2}">Calendario: qué hacer mañana para ${fdate(m2)} (${nC})</button></div>
-  <h2>Lo que hay que hacer</h2>`;
-  if(!P.length)return h+'<div class="card muted">No hay pedidos pendientes.</div>';
+  <button class="btn sec block" style="margin-top:6px" ${nC?'':'disabled style="opacity:.5;margin-top:6px"'} data-a="calCocina" data-id="${m2}">Calendario: qué hacer mañana para ${fdate(m2)} (${nC})</button></details>`;
+  if(!P.length)return h+'<div class="card muted">No hay pedidos pendientes.</div>'+cal;
   const g={};P.forEach(o=>(g[o.entrega]=g[o.entrega]||[]).push(o));
-  const mn=addDays(t,1);h+=`<p class="muted">Hoy: ${(g[t]||[]).length} pedido(s) por hacer · Mañana: ${(g[mn]||[]).length}</p>`;
+  const mn=addDays(t,1);
   Object.keys(g).sort().forEach(d=>{
     const LL=agrupar(g[d]),T=sumaPiezas(LL);
-    h+=`<div class="card"><div class="row between"><b>${fdate(d)}${d===t?' · HOY':d===mn?' · MAÑANA':''}</b>${d&&d<t?'<span class="tag t-bad">Atrasado</span>':''}</div>
+    const abierto=d===t||d===mn||Object.keys(g).sort().indexOf(d)===0,nPz=Object.values(T).reduce((a,x)=>a+x.q,0);
+    h+=`<details class="card cday${d===t?' hoy':''}" data-k="dia${d}" ${abierto?'open':''}><summary class="row between"><span><b>${fdate(d)}${d===t?' · HOY':d===mn?' · MAÑANA':''}</b><span class="muted cres">${g[d].length} pedido${g[d].length>1?'s':''} · ${Object.keys(T).length} tipo${Object.keys(T).length>1?'s':''} de dulce</span></span>${d&&d<t?'<span class="tag t-bad">Atrasado</span>':''}</summary>
     <div class="hacer">${Object.entries(T).map(([k,g])=>{const vs=Object.entries(g.v);return `<div class="hz"><span class="hn">${fmt(g.q)}</span><span><b>${esc(k)}</b>${vs.length>1?`<div class="muted">${vs.map(([v,q])=>fmt(q)+' '+esc(v)).join(' · ')}</div>`:vs.length?` ${esc(vs[0][0])}`:''}</span></div>`}).join('')}</div>
     <details style="margin-top:6px"><summary class="muted">Detalle por dulce</summary><table>${LL.map((x,i)=>`<tr><td>${i+1}. ${esc(x.nombre)}</td><td class="r"><b>${fmt(x.cantidad)}</b></td></tr>`).join('')}</table></details>
     <div class="muted" style="margin-top:6px">${g[d].map(o=>esc(o.cliente)+(o.hora?' ('+esc(o.hora)+')':'')+(o.notas?' — '+esc(o.notas):'')).join(' · ')}</div>
-    <button class="btn sm sec" style="margin-top:8px" data-a="copiarCocina" data-id="${d}">Copiar para WhatsApp</button></div>`;
+    <button class="btn sm sec" style="margin-top:8px" data-a="copiarCocina" data-id="${d}">Copiar para WhatsApp</button></details>`;
   });
   const s=stocks(),need={};gastarPedidos({...s},['pendiente'],need);
   const rows=Object.keys(need).map(id=>({i:byId('insumos',id),n:need[id],s:s[id]||0})).filter(x=>x.i&&!x.i.deleted).sort((a,b)=>(a.s-a.n)-(b.s-b.n));
-  if(rows.length){h+=`<h3>Insumos para todo lo pendiente</h3><div class="card"><table><tr><th>Insumo</th><th class="r">Hace falta</th><th class="r">Hay</th><th class="r">Falta</th></tr>${rows.map(x=>{const f=x.n-x.s;return `<tr><td>${esc(x.i.nombre)}</td><td class="r">${fmt(x.n)} ${x.i.unidad}</td><td class="r">${fmt(x.s)}</td><td class="r">${f>0?`<b style="color:var(--bad)">${fmt(f)}</b>`:'—'}</td></tr>`}).join('')}</table></div>`}
+  if(rows.length){const nf=rows.filter(x=>x.n-x.s>0).length;h+=`<details class="card grp" data-k="inspend"><summary><b>🧺 Insumos para todo lo pendiente</b><span class="muted">${nf?`<span style="color:var(--bad)">faltan ${nf}</span> · `:''}${rows.length} insumos</span></summary><table style="margin-top:8px"><tr><th>Insumo</th><th class="r">Hace falta</th><th class="r">Hay</th><th class="r">Falta</th></tr>${rows.map(x=>{const f=x.n-x.s;return `<tr><td>${esc(x.i.nombre)}</td><td class="r">${fmt(x.n)} ${x.i.unidad}</td><td class="r">${fmt(x.s)}</td><td class="r">${f>0?`<b style="color:var(--bad)">${fmt(f)}</b>`:'—'}</td></tr>`}).join('')}</table></details>`}
   else h+='<p class="muted">Cuando los dulces tengan receta en Catálogo, aquí verás qué insumos hacen falta.</p>';
-  return h;
+  return h+cal;
 };
 
 /* ----- Insumos ----- */
@@ -674,15 +695,14 @@ function estadoConsenso(){if(!syncOn())return '';const e=DB.estable,ns=sinEnviar
   return `<div class="consenso warn">⏳ Esperando la primera sincronización</div>`}
 V.inventario=()=>{
   const s=stocks(),L=live('insumos').filter(i=>!i.prep).sort(byName),PR=live('insumos').filter(i=>i.prep).sort(byName);
-  let h=`<div class="row between"><h2>Insumos</h2><div class="row"><button class="btn sm sec" data-a="newPrep">+ Preparación</button><button class="btn sm" data-a="newInsumo">+ Insumo</button></div></div>${estadoConsenso()}
-  <div class="row" style="margin-bottom:10px"><button class="btn sec" style="flex:1" data-a="newCompra">Compra o gasto</button><button class="btn sec" style="flex:1" data-a="newAjuste">Corregir existencia</button></div>
-  <button class="btn sec block" style="margin-bottom:10px" data-a="conteo">Conteo general (contar todo lo que hay)</button>`;
+  let h=`<div class="row between"><h2>Insumos</h2><button class="btn sm sec" data-a="insMas">⋯ Más</button></div>${estadoConsenso()}
+  <div class="mini"><button class="btn sm" data-a="newCompra">🛒 Compra o gasto</button><button class="btn sm sec" data-a="newAjuste">✏️ Corregir existencia</button></div>`;
   const LC=listaCompras(),hayMin=live('insumos').some(i=>!i.prep&&num(i.minimo)>0);
   h+=`<div class="card"><div class="row between"><b>Lista de compras</b><button class="btn sm sec" data-a="minimos">Mínimos</button></div><p class="muted help">Sale aquí lo que no alcanza para los pedidos pendientes y lo que queda por debajo del mínimo que pusiste. "Comprar al menos" es lo que falta para llegar a ese mínimo después de hacer lo pendiente.</p>
   ${LC.length?`<table>${LC.map(x=>`<tr data-a="editInsumo" data-id="${x.i.id}"><td>${esc(x.i.nombre)}<div class="muted">${x.ped?'no alcanza para lo pendiente':'hay '+fmt(Math.max(0,x.hay))+' · mínimo '+fmt(x.min)}</div></td><td class="r"><b>${fmt(x.falta)} ${x.i.unidad}</b></td></tr>`).join('')}</table><button class="btn block" style="margin-top:10px" data-a="copiarCompras">Copiar para WhatsApp</button>`:`<p class="muted" style="margin:8px 0 0">${hayMin?'No hace falta comprar nada por ahora.':'Toca Mínimos y pon cuánto quieres tener como poco de cada cosa.'}</p>`}</div>`;
-  if(PR.length)h+=`<h3>Preparaciones base</h3><div class="card"><table>${PR.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr><td data-a="editPrep" data-id="${i.id}">${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}<div class="muted">${u===null?'falta receta o rendimiento':fmtU(u)+' '+B()+'/'+i.unidad}</div></td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r"><button class="btn sm" data-a="tanda" data-id="${i.id}">Hice tanda</button></td></tr>`}).join('')}</table><p class="muted help">Toca el nombre para editar la receta. "Hice tanda" solo hace falta para lo que preparan por adelantado y guardan; si no hay nada hecho, los pedidos descuentan directamente los ingredientes.</p></div><h3>Insumos</h3>`;
+  if(PR.length)h+=`<details class="card grp" data-k="prep"><summary><b>🥣 Preparaciones base</b><span class="muted">${PR.length} · toca para ver lo que hay y anotar una tanda</span></summary><table style="margin-top:8px">${PR.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr><td data-a="editPrep" data-id="${i.id}">${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}<div class="muted">${u===null?'falta receta o rendimiento':fmtU(u)+' '+B()+'/'+i.unidad}</div></td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r"><button class="btn sm" data-a="tanda" data-id="${i.id}">Hice tanda</button></td></tr>`}).join('')}</table><p class="muted help">Toca el nombre para editar la receta. "Hice tanda" solo hace falta para lo que preparan por adelantado y guardan; si no hay nada hecho, los pedidos descuentan directamente los ingredientes.</p></details>`;
   if(!L.length)return h+'<div class="card muted">Agrega tus insumos (harina, azúcar, huevos, leche condensada…) con su último precio de compra.</div>';
-  h+=`<div class="card"><table><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Costo</th></tr>${L.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr data-a="editInsumo" data-id="${i.id}"><td>${i.deco?'🎀 ':''}${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}</td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r muted">${i.sinCosto?'sin costo':u===null?'sin precio':fmtU(u)+' '+B()+'/'+i.unidad}</td></tr>`}).join('')}</table><p class="muted help">Toca un insumo para editarlo. La existencia sube con las compras y baja sola cuando un pedido pasa a "Listo". Si aparece en negativo, usa "Corregir existencia".</p></div>`;
+  h+=`<h3>Insumos <span class="muted" style="font-weight:600;font-size:14px">(${L.length})</span></h3><input type="search" class="filtro" data-fil="tins" placeholder="🔍 Buscar insumo…" autocomplete="off"><div class="card"><table id="tins"><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Costo</th></tr>${L.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr data-a="editInsumo" data-id="${i.id}"><td>${i.deco?'🎀 ':''}${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}</td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r muted">${i.sinCosto?'sin costo':u===null?'sin precio':fmtU(u)+' '+B()+'/'+i.unidad}</td></tr>`}).join('')}</table><p class="muted help">Toca un insumo para editarlo. La existencia sube con las compras y baja sola cuando un pedido pasa a "Listo". Si aparece en negativo, usa "Corregir existencia".</p></div>`;
   const C=live('compras').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||b.updatedAt-a.updatedAt);
   if(C.length)h+=`<div class="row between"><h3>Últimas compras y gastos</h3><button class="btn sm sec" data-a="verCompras">Ver todo</button></div><div class="card"><table>${C.slice(0,6).map(filaCompra).join('')}</table></div>`;
   return h;
@@ -690,6 +710,12 @@ V.inventario=()=>{
 function historialCompras(id){const i=byId('insumos',id);if(!i||i.prep)return '';const L=live('compras').filter(c=>c.insumoId===id&&num(c.cantidad)>0&&num(c.costo)>0).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));if(!L.length)return '';
   const pu=c=>toBase(num(c.costo),c.moneda,num(c.tasa)||T())/num(c.cantidad),u=unitCost(i);
   return `<h3>Compras de este insumo</h3><div class="card"><table>${L.map(c=>{const x=pu(c),usa=u!=null&&Math.abs(x-u)<1e-9;return `<tr data-a="editCompra" data-id="${c.id}"><td>${fdate(c.fecha)} <span style="font-size:12px">✏️</span><div class="muted">${fmt(num(c.cantidad))} ${i.unidad} · ${fmt(num(c.costo))} ${c.moneda}${c.moneda==='CUP'?' · tasa '+fmt(num(c.tasa)||T()):''}</div></td><td class="r">${fmt(x,4)} ${B()}/${i.unidad}${usa?'<div style="color:var(--brand);font-weight:800">se usa este</div>':''}</td></tr>`}).join('')}</table></div>`}
+function insMas(){sheet(`<h2>Insumos</h2>
+  <button class="btn sec block" style="margin-top:8px;text-align:left" data-a="newInsumo">➕ Nuevo insumo</button>
+  <button class="btn sec block" style="margin-top:8px;text-align:left" data-a="newPrep">🥣 Nueva preparación</button>
+  <button class="btn sec block" style="margin-top:8px;text-align:left" data-a="conteo">📋 Conteo general (contar todo lo que hay)</button>
+  <button class="btn sec block" style="margin-top:8px;text-align:left" data-a="minimos">📉 Mínimos para la lista de compras</button>
+  <button class="btn block" style="margin-top:14px" data-a="close">Cerrar</button>`)}
 function openUnir(id){const a=byId('insumos',id),s=stocks();const L=live('insumos').filter(i=>i.id!==id&&!i.prep&&i.unidad===a.unidad).sort((x,y)=>(x.nombre.toLowerCase()===a.nombre.toLowerCase()?0:1)-(y.nombre.toLowerCase()===a.nombre.toLowerCase()?0:1)||byName(x,y));
   sheet(`<h2>Unir "${esc(a.nombre)}"</h2><p class="muted">Todo lo de este insumo (${fmt(s[id]||0)} ${a.unidad}: compras, ajustes y recetas) pasa al que elijas, y este desaparece. Las cantidades se suman.</p>
   <label>Pasar todo a</label><select id="u_dest"><option value="">Elige el insumo bueno…</option>${L.map(i=>`<option value="${i.id}">${esc(i.nombre)} · hay ${fmt(s[i.id]||0)} ${i.unidad}</option>`).join('')}</select>
@@ -784,8 +810,11 @@ function atrasados(){const t=today();return live('pedidos').filter(o=>!o.rapida&
 function accPedido(id){const o=byId('pedidos',id);if(!o)return;
   const back=o.rapida?null:o.estado==='entregado'?['listo','↩ No se entregó']:o.estado==='listo'?['pendiente','↩ No está listo']:o.estado==='cancelado'?['pendiente','↩ Reactivar']:null;
   const B=(a,t,extra='')=>`<button class="btn sec block" style="margin-top:8px;text-align:left" data-a="${a}" data-id="${o.id}" ${extra}>${t}</button>`;
-  sheet(`<h2>${esc(o.cliente)}</h2><p class="muted">${fdate(o.entrega)} · ${fmt(orderTotal(o))} ${o.moneda}</p>
+  const debe=orderTotal(o)-num(o.cobrado)>0.001&&o.estado!=='cancelado';
+  sheet(`<h2>${esc(o.cliente)}</h2><p class="muted">${fdate(o.entrega)}${o.hora?' · '+esc(o.hora):''} · ${fmt(orderTotal(o))} ${o.moneda}${o.tel?` · <a href="tel:${esc(o.tel)}" style="color:var(--brand);font-weight:800">${esc(o.tel)}</a>`:''}</p>
+  ${o.dir?`<p class="muted" style="margin-top:-6px">${esc(o.dir)}</p>`:''}
   ${B('editPedido','✏️ Editar pedido')}
+  ${debe?B('cobrarAcc','💵 Cobrado todo'):''}
   ${o.tel&&!o.rapida?B('waConf',`💬 ${o.confirmado?'Confirmar otra vez':'Confirmar el pedido'} por WhatsApp${o.confirmado?' · ✓ ya enviado':''}`):''}
   ${o.tel&&!o.rapida&&o.estado!=='entregado'&&o.estado!=='cancelado'?B('waAviso',`⏰ ${o.tipo==='recoge'?'Recordarle que pase a recogerlo':'Avisarle que va en camino'}${o.avisado?' · ✓ ya enviado':''}`):''}
   ${B('copiar','📋 Copiar ficha para el cliente')}
@@ -823,11 +852,12 @@ V.catalogo=()=>{
   const ps=live('productos').sort(byPrecio);
   const nb=bajoMeta().length,m=METAG();
   return `<div class="row between"><h2>Catálogo</h2><button class="btn sm" data-a="newProd">+ Dulce</button></div><p class="muted help">Toca un dulce para poner su precio y su receta. La receta permite calcular el costo y descontar insumos.</p>
-  <div class="card row between" style="gap:10px"><div><b>Meta general de ganancia: ${fmt(m,0)}%</b><div class="muted" style="font-size:13px">${nb?`${nb} dulce${nb>1?'s':''} por debajo`:'Todos llegan a la meta'}</div></div><button class="btn ${nb?'':'sec '}sm" data-a="openMeta">${nb?'Ajustar precios':'Ver'}</button></div>`+ps.map(p=>{
+  <div class="card row between" style="gap:10px"><div><b>Meta general de ganancia: ${fmt(m,0)}%</b><div class="muted" style="font-size:13px">${nb?`${nb} dulce${nb>1?'s':''} por debajo`:'Todos llegan a la meta'}</div></div><button class="btn ${nb?'':'sec '}sm" data-a="openMeta">${nb?'Ajustar precios':'Ver'}</button></div>
+  ${ps.length>8?'<input type="search" class="filtro" data-fil="tcat" placeholder="🔍 Buscar dulce…" autocomplete="off">':''}<div class="card clist" id="tcat">`+ps.map(p=>{
     const c=costoProducto(p),pc=toBase(num(p.precio),p.moneda),g=pc-c.cost;
     const w=!num(p.precio)?'<span class="tag t-bad">Sin precio</span>':!p.receta.length?'<span class="tag t-pend">Sin receta</span>':c.faltan.length?'<span class="tag t-pend">Faltan precios de insumos</span>':'';
     const pct=pc?g/pc*100:0,ok=num(p.precio)&&p.receta.length&&!c.faltan.length;
-    return `<div class="card cprod" data-a="editProd" data-id="${p.id}"><div class="pn"><b>${esc(p.nombre)}</b><span class="muted">${num(p.precio)?fmt(num(p.precio))+' '+p.moneda:''}${rinde(p)!==1?` · rinde ${fmt(rinde(p))}`:''}</span></div>${ok?`<span class="pct ${pct>=metaDe(p)-0.05?'hi':pct>=metaDe(p)-15?'mid':'lo'}">${fmt(pct,0)}%</span>`:w}</div>`}).join('');
+    return `<div class="cprod" data-a="editProd" data-id="${p.id}"><div class="pn"><b>${esc(p.nombre)}</b><span class="muted">${num(p.precio)?fmt(num(p.precio))+' '+p.moneda:''}${rinde(p)!==1?` · rinde ${fmt(rinde(p))}`:''}</span></div>${ok?`<span class="pct ${pct>=metaDe(p)-0.05?'hi':pct>=metaDe(p)-15?'mid':'lo'}">${fmt(pct,0)}%</span>`:w}</div>`}).join('')+'</div>';
 };
 function openProducto(id){
   D=id?JSON.parse(JSON.stringify(byId('productos',id))):{nombre:'',precio:'',moneda:'CUP',receta:[],rinde:1};
@@ -1041,35 +1071,32 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='23 dic 2026 · WhatsApp Business';
+const APP_VER='23 dic 2026 · app más ligera';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
   <div class="card"><b>Tasa del día</b><div class="row" style="margin-top:8px"><span style="white-space:nowrap">1 USD =</span><input id="s_tasa" inputmode="decimal" value="${T()||''}"><span>CUP</span></div>
   <button class="btn block" style="margin-top:8px" data-a="saveTasa">Guardar tasa</button>
   <p class="muted help">Cada pedido guarda la tasa del día en que se registró, así los reportes viejos no cambian cuando cambia la tasa.</p></div>
-  <div class="card"><b>Moneda para costos y ganancias</b><select id="s_base" style="margin-top:8px"><option value="USD">USD (recomendado si compran en USD)</option><option value="CUP">CUP</option></select><p class="muted help">Las compras en USD se toman tal cual. Las compras en CUP se convierten con la tasa del día en que se hicieron.</p></div>
-  <div class="card"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" id="s_auto" style="width:auto" ${AUTO()?'checked':''}> <b>Descontar preparaciones automáticamente</b></label><p class="muted help">Al marcar un pedido como Listo, si no hay hecha la preparación que lleva (merengue, masa, crema…), se descuentan directamente sus ingredientes. Así no hace falta registrar "Hice tanda", salvo para lo que preparen por adelantado y guarden.</p></div>
-  <div class="card"><b>Gastos indirectos (%)</b><input id="s_ind" inputmode="decimal" style="margin-top:8px" value="${IND()}"><p class="muted help">Gas, agua, limpieza… Se suma este porcentaje al costo de insumos de cada dulce.</p></div>
-  <div class="card"><b>Cómo calcular el costo de los insumos</b><select id="s_cost" style="margin-top:8px"><option value="maximo">Con el precio más alto que he pagado</option><option value="ultimo">Con el último precio</option></select></div>
-  <div class="card"><b>Sincronizar y avisar al bot</b>
-  <p class="muted help">1) Toca "Enviar mis datos" y manda el archivo al grupo de Telegram del negocio. El bot lo lee para los avisos. 2) En el otro teléfono descarga ese archivo del grupo y toca "Recibir datos". Hagan lo mismo al revés y los dos quedan iguales. No se duplica nada.</p>
-  <div class="row"><button class="btn" style="flex:1" data-a="exportar">Enviar mis datos</button><button class="btn sec" style="flex:1" data-a="importar">Recibir datos</button></div>
-  <p class="muted">Último envío: ${DB.lastExport?new Date(DB.lastExport).toLocaleString('es'):'nunca'}. Ese mismo archivo sirve de copia de seguridad.</p></div>
-  <div class="card"><b>Este teléfono</b><label>Nombre (aparece en el archivo que envías)</label><input id="s_dev" value="${esc(DB.deviceName||'')}" placeholder="Ej: Kamila"><button class="btn sec block" style="margin-top:8px" data-a="saveDev">Guardar nombre</button>
-  <label>Mensajes a los clientes con</label><select id="s_wa">${[['business','WhatsApp Business'],['normal','WhatsApp normal'],['preguntar','Preguntar cada vez']].map(([v,t])=>`<option value="${v}" ${waApp()===v?'selected':''}>${t}</option>`).join('')}</select></div>
-  <div class="card"><b>Datos</b><p class="muted">${live('pedidos').length} pedidos · ${live('insumos').length} insumos · ${live('productos').length} dulces · ${n} registros en total</p>
-  <button class="btn bad block" data-a="borrarTodo">Borrar todo en este teléfono</button></div>
   <div class="card"><b>🔄 Sincronización automática</b>
   ${syncOn()?`<p style="margin:6px 0">Activada. Los cambios se suben y se bajan solos cuando hay internet.</p><p class="muted" style="margin:0 0 8px">Última vez: ${DB.lastSync?new Date(DB.lastSync).toLocaleString('es'):'todavía no'}${DB.syncError?`<br><span style="color:var(--bad)">Último error: ${esc(DB.syncError)}</span>`:''}</p>
     <div class="row"><button class="btn" style="flex:1" data-a="syncYa">Sincronizar ahora</button><button class="btn sec" data-a="syncOff">Desactivar</button></div>`
   :`<p class="muted" style="margin:6px 0">Para no tener que enviar archivos al grupo. Pega aquí el código que te da el bot con /sincro en el canal de datos.</p><input id="s_sync" placeholder="dg1:…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn block" style="margin-top:8px" data-a="syncSet">Activar</button>`}
   <p class="muted help">El bot guarda los datos en un canal privado de Telegram y cada móvil los baja y los sube solo. Si no hay internet, se guarda todo en el móvil y se sincroniza cuando vuelva. El código es secreto: solo para los móviles del negocio.</p></div>
-  <div class="card"><b>📁 Cierre de año</b>
+  <div class="card"><b>Este teléfono</b><label>Nombre (aparece en el archivo que envías)</label><input id="s_dev" value="${esc(DB.deviceName||'')}" placeholder="Ej: Kamila"><button class="btn sec block" style="margin-top:8px" data-a="saveDev">Guardar nombre</button>
+  <label>Mensajes a los clientes con</label><select id="s_wa">${[['business','WhatsApp Business'],['normal','WhatsApp normal'],['preguntar','Preguntar cada vez']].map(([v,t])=>`<option value="${v}" ${waApp()===v?'selected':''}>${t}</option>`).join('')}</select></div>
+  <details class="card grp" data-k="aj1"><summary><b>🧮 Costos y ganancias</b><span class="muted">moneda, indirectos ${fmt(IND())}%, cómo se calcula el costo</span></summary>
+  <div class="sub"><b>Moneda para costos y ganancias</b><select id="s_base" style="margin-top:8px"><option value="USD">USD (recomendado si compran en USD)</option><option value="CUP">CUP</option></select><p class="muted help">Las compras en USD se toman tal cual. Las compras en CUP se convierten con la tasa del día en que se hicieron.</p></div><div class="sub"><b>Gastos indirectos (%)</b><input id="s_ind" inputmode="decimal" style="margin-top:8px" value="${IND()}"><p class="muted help">Gas, agua, limpieza… Se suma este porcentaje al costo de insumos de cada dulce.</p></div><div class="sub"><b>Cómo calcular el costo de los insumos</b><select id="s_cost" style="margin-top:8px"><option value="maximo">Con el precio más alto que he pagado</option><option value="ultimo">Con el último precio</option></select></div><div class="sub"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" id="s_auto" style="width:auto" ${AUTO()?'checked':''}> <b>Descontar preparaciones automáticamente</b></label><p class="muted help">Al marcar un pedido como Listo, si no hay hecha la preparación que lleva (merengue, masa, crema…), se descuentan directamente sus ingredientes. Así no hace falta registrar "Hice tanda", salvo para lo que preparen por adelantado y guarden.</p></div></details>
+  <details class="card grp" data-k="aj2"><summary><b>💾 Copia de seguridad</b><span class="muted">enviar o recibir el archivo de datos</span></summary><div class="sub">
+  <p class="muted help">1) Toca "Enviar mis datos" y manda el archivo al grupo de Telegram del negocio. El bot lo lee para los avisos. 2) En el otro teléfono descarga ese archivo del grupo y toca "Recibir datos". Hagan lo mismo al revés y los dos quedan iguales. No se duplica nada.</p>
+  <div class="row"><button class="btn" style="flex:1" data-a="exportar">Enviar mis datos</button><button class="btn sec" style="flex:1" data-a="importar">Recibir datos</button></div>
+  <p class="muted">Último envío: ${DB.lastExport?new Date(DB.lastExport).toLocaleString('es'):'nunca'}. Ese mismo archivo sirve de copia de seguridad.</p></div></details>
+  <details class="card grp" data-k="aj3"><summary><b>📁 Datos y cierre de año</b><span class="muted">${live('pedidos').length} pedidos · ${live('productos').length} dulces</span></summary><div class="sub"><b>📁 Cierre de año</b>
   ${DB.config.cierre?`<p class="muted" style="margin:6px 0">Último cierre: año ${esc(DB.config.cierre.anio)}, hasta el ${fdate(DB.config.cierre.fecha)}.</p>`:''}
   <div class="row" style="margin-top:6px"><button class="btn sec" style="flex:1" data-a="verAnio">Ver un año cerrado</button><button class="btn bad" style="flex:1" data-a="cierre">Cerrar el año</button></div>
   <input type="file" id="impArch" accept=".json,application/json,text/plain" style="display:none">
-  <p class="muted help">Cerrar el año guarda un archivo con todo (para verlo aquí con "Ver un año cerrado") y un Excel. La app empieza limpia pero conserva insumos, recetas, catálogo, el inventario, los pedidos pendientes, lo que os deben y lo que falta por recuperar.</p></div>
+  <p class="muted help">Cerrar el año guarda un archivo con todo (para verlo aquí con "Ver un año cerrado") y un Excel. La app empieza limpia pero conserva insumos, recetas, catálogo, el inventario, los pedidos pendientes, lo que os deben y lo que falta por recuperar.</p></div><div class="sub"><b>Datos</b><p class="muted">${live('pedidos').length} pedidos · ${live('insumos').length} insumos · ${live('productos').length} dulces · ${n} registros en total</p>
+  <button class="btn bad block" data-a="borrarTodo">Borrar todo en este teléfono</button></div></details>
   <div class="card"><b>Versión de la app</b><p class="muted" style="margin:6px 0">${APP_VER}</p><button class="btn sec block" data-a="actualizarApp">Buscar actualización</button><p class="muted help">Descarga la última versión subida a GitHub. Tus datos no se tocan: están guardados aparte.</p></div>`;
 };
 
@@ -1337,6 +1364,8 @@ const A={
   entregarTodos:()=>{const L=atrasados();if(!confirm(`¿Marcar los ${L.length} como entregados?`))return;L.forEach(o=>{o.estado='entregado';put('pedidos',o)});closeSheet();render();toast('Marcados como entregados')},
   descobrar:(id,b)=>{const o=byId('pedidos',id);if(!confirm(`¿Quitar el cobro de ${o.cliente}? Quedará como no cobrado (0 ${o.moneda}).`))return;o.cobrado=0;put('pedidos',o);if(b&&b.closest('#sheet'))closeSheet();render();toast('Cobro quitado')},
   cobrar:id=>{const o=byId('pedidos',id);o.cobrado=r2(orderTotal(o));put('pedidos',o);render();toast('Marcado como cobrado')},
+  insMas:()=>insMas(),
+  cobrarAcc:id=>{closeSheet();A.cobrar(id)},
   waConf:id=>{const o=byId('pedidos',id);if(o&&abrirWA(o,textoConfirmar(o))){put('pedidos',{...o,confirmado:Date.now()});closeSheet();render()}},
   waAviso:id=>{const o=byId('pedidos',id);if(o&&abrirWA(o,textoAviso(o))){put('pedidos',{...o,avisado:Date.now()});closeSheet();render()}},
   copiar:(id,b)=>{copyText(resumen(byId('pedidos',id)));if(b&&b.closest('#sheet'))closeSheet()},
@@ -1417,6 +1446,7 @@ function onEdit(e){
   if(t.id==='s_ind'&&e.type==='change'){cfgSet({indirectos:num(t.value)});toast('Indirectos: '+fmt(num(t.value))+'%');return}
   if(t.id==='s_cost'&&e.type==='change'){cfgSet({costeo:t.value});toast('Guardado')}
   if(t.id==='k_ins'){const o=t.value==='__otro';$('#k_descBox').style.display=o?'':'none';$('#k_canBox').style.visibility=o?'hidden':'';$('#k_nsBox').style.display=o?'none':'flex';$('#k_nsTip').style.display=o?'none':''}
+  if(t.dataset&&t.dataset.fil){const q=t.value.trim().toLowerCase(),box=document.getElementById(t.dataset.fil);if(box)box.querySelectorAll(t.dataset.fil==='tins'?'tr[data-id]':'.cprod').forEach(r=>{r.style.display=!q||r.textContent.toLowerCase().includes(q)?'':'none'});return}
   if(t.id==='tq'){state.tq=t.value;$('#xlsBox').innerHTML=htmlTabla();return}
   if(t.id==='s_wa'&&e.type==='change'){try{localStorage.setItem('dg_wa',t.value)}catch(er){}toast('Guardado en este teléfono');return}
   if(t.id==='r_dia'&&t.value&&e.type==='change'){openRuta(t.value);return}
