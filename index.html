@@ -863,7 +863,7 @@ function accPedido(id){const o=byId('pedidos',id);if(!o)return;
   ${o.dir?`<p class="muted" style="margin-top:-6px">${esc(o.dir)}</p>`:''}
   ${B('editPedido','✏️ Editar pedido')}
   ${o.tel&&!o.rapida?B('waConf',`💬 ${o.confirmado?'Confirmar otra vez':'Confirmar el pedido'} por WhatsApp${o.confirmado?' · ✓ ya enviado':''}`):''}
-  ${o.tel&&!o.rapida&&o.estado!=='entregado'&&o.estado!=='cancelado'?B('waAviso',`⏰ ${o.tipo==='recoge'?'Recordarle que pase a recogerlo':'Avisarle que va en camino'}${o.avisado?' · ✓ ya enviado':''}`):''}
+  ${o.tel&&!o.rapida&&o.estado!=='entregado'&&o.estado!=='cancelado'?(()=>{const cu=cuandoTxt(o.entrega);return B('waAviso',`⏰ ${cu==='hoy'?(o.tipo==='recoge'?'Recordarle que pase a recogerlo hoy':'Avisarle que hoy va en camino'):`Recordarle que ${cu} ${o.tipo==='recoge'?'lo recoge':'se lo llevamos'}`}${o.avisado?((o.avisadoDia||o.entrega)===o.entrega?' · ✓ ya enviado hoy':' · ✓ ya se le recordó antes'):''}`)})():''}
   ${B('copiar','📋 Copiar ficha para el cliente')}
   ${o.estado!=='cancelado'&&o.estado!=='entregado'?B('cal',o.enCal?'📅 Calendario ✓':'📅 Añadir al calendario'):''}
   ${num(o.cobrado)>0?B('descobrar','↩ Quitar cobro'):''}
@@ -1118,7 +1118,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='23 dic 2026 · pantalla de inicio';
+const APP_VER='23 dic 2026 · aviso según el día';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1284,10 +1284,14 @@ function resumen(o,neg=true){const fm=v=>M==='USD'?(Math.round(v*100)/100).toLoc
 /* ----- mensajes al cliente por WhatsApp (se abren listos; se envían con un toque) ----- */
 function waNum(t){let d=String(t||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===8)d='53'+d;return d.length>=10?d:''}
 function textoConfirmar(o){return `Buenas, ${o.cliente}. Le escribimos de Dulce Gustito para confirmar su pedido:\n\n${resumen(o)}\n\nPor favor, confírmenos si todo está correcto.`}
-function textoAviso(o){const f=orderTotal(o)-num(o.cobrado),imp=`${o.moneda==='USD'?fmt(f):fmt(f,0)} ${o.moneda}`,rec=o.tipo==='recoge';
+/* "hoy", "mañana" o "el jueves 24", según el día en que se manda el mensaje */
+function cuandoTxt(iso){const t=today();if(!iso||iso===t)return 'hoy';if(iso===addDays(t,1))return 'mañana';const d=new Date(iso+'T12:00'),DS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MS=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const dif=(d-new Date(t+'T12:00'))/864e5;return dif>0&&dif<7?`el ${DS[d.getDay()]}`:`el ${DS[d.getDay()]} ${d.getDate()} de ${MS[d.getMonth()]}`}
+function textoAviso(o){const f=orderTotal(o)-num(o.cobrado),imp=`${o.moneda==='USD'?fmt(f):fmt(f,0)} ${o.moneda}`,rec=o.tipo==='recoge',cu=cuandoTxt(o.entrega),hoy=cu==='hoy';
   const pago=f>0.001?` Quedan pendientes ${imp}, que puede pagar al ${rec?'recogerlo':'recibirlo'}.`:'';
-  return rec?`¡Hola, ${o.cliente}! Le escribimos de Dulce Gustito 😊 Su pedido estará listo para recoger hoy${o.hora?' a las '+o.hora:''}.${pago} ¡Lo esperamos! 🧁`
-    :`¡Hola, ${o.cliente}! Le escribimos de Dulce Gustito 😊 Hoy${o.hora?', sobre las '+o.hora+',':''} le llevamos su pedido${o.dir?' a '+o.dir:''}.${pago} ¡Esperamos que lo disfrute mucho! 🧁`}
+  const Cu=cu.charAt(0).toUpperCase()+cu.slice(1);
+  return rec?`¡Hola, ${o.cliente}! Le escribimos de Dulce Gustito 😊 ${hoy?'Su pedido estará listo para recoger hoy':`Le recordamos que ${cu} tiene su pedido listo para recoger`}${o.hora?' a las '+o.hora:''}.${pago} ¡Lo esperamos! 🧁`
+    :`¡Hola, ${o.cliente}! Le escribimos de Dulce Gustito 😊 ${hoy?'Hoy':`Le recordamos que ${cu}`}${o.hora?', sobre las '+o.hora+',':''} le llevamos su pedido${o.dir?' a '+o.dir:''}.${pago} ¡Esperamos que lo disfrute mucho! 🧁`}
 /* con qué WhatsApp se abre el mensaje en este teléfono (se guarda solo en el teléfono) */
 const waApp=()=>{try{return localStorage.getItem('dg_wa')||'normal'}catch(e){return 'normal'}};
 function abrirWA(o,txt){const n=waNum(o.tel);if(!n){toast('Este pedido no tiene un teléfono válido');return false}
@@ -1295,7 +1299,7 @@ function abrirWA(o,txt){const n=waNum(o.tel);if(!n){toast('Este pedido no tiene 
 function waLink(n,txt){const web=`https://wa.me/${n}?text=${encodeURIComponent(txt)}`,pk={business:'com.whatsapp.w4b',normal:'com.whatsapp'}[waApp()];
   return pk&&/Android/i.test(navigator.userAgent)?`intent://send?phone=${n}&text=${encodeURIComponent(txt)}#Intent;scheme=whatsapp;package=${pk};S.browser_fallback_url=${encodeURIComponent(web)};end`:web}
 /* ¿toca avisar? hoy, con hora, falta 1 hora o menos y todavía no se avisó */
-function tocaAviso(o){if(o.rapida||o.avisado||!o.hora||!o.tel||o.entrega!==today()||!(o.estado==='pendiente'||o.estado==='listo'))return false;const [h,m]=o.hora.split(':').map(Number),n=new Date(),f=(h*60+m)-(n.getHours()*60+n.getMinutes());return f<=60&&f>=-30}
+function tocaAviso(o){if(o.rapida||(o.avisado&&(o.avisadoDia||o.entrega)===o.entrega)||!o.hora||!o.tel||o.entrega!==today()||!(o.estado==='pendiente'||o.estado==='listo'))return false;const [h,m]=o.hora.split(':').map(Number),n=new Date(),f=(h*60+m)-(n.getHours()*60+n.getMinutes());return f<=60&&f>=-30}
 /* texto para el calendario (uso interno) */
 function resumenInterno(o){const t=orderTotal(o),c=num(o.cobrado);return `${o.cliente}${o.tel?' · '+o.tel:''}\n${o.tipo==='recoge'?'Lo recogen':'A domicilio'}${o.dir?': '+o.dir:''}\n${o.items.map(i=>fmt(num(i.cantidad))+'× '+i.nombre).join('\n')}\nTotal ${fmt(t)} ${o.moneda}${c<t-0.001?' · falta cobrar '+fmt(t-c):' · pagado'}${o.notas?'\nNota: '+o.notas:''}`}
 function calURL(title,details,loc,fecha,hora,mins){
@@ -1416,7 +1420,7 @@ const A={
   insMas:()=>insMas(),
   cobrarAcc:id=>{closeSheet();A.cobrar(id)},
   waConf:id=>{const o=byId('pedidos',id);if(o&&abrirWA(o,textoConfirmar(o))){put('pedidos',{...o,confirmado:Date.now()});closeSheet();render()}},
-  waAviso:id=>{const o=byId('pedidos',id);if(o&&abrirWA(o,textoAviso(o))){put('pedidos',{...o,avisado:Date.now()});closeSheet();render()}},
+  waAviso:id=>{const o=byId('pedidos',id);if(o&&abrirWA(o,textoAviso(o))){put('pedidos',{...o,avisado:Date.now(),avisadoDia:today()});closeSheet();render()}},
   copiar:(id,b)=>{copyText(resumen(byId('pedidos',id)));if(b&&b.closest('#sheet'))closeSheet()},
   cal:id=>{const o=byId('pedidos',id);if(!o.entrega)return toast('El pedido no tiene día de entrega');
     window.open(calURL((o.tipo==='recoge'?'🏠 Recogen: ':'🛵 Entregar: ')+o.cliente,resumenInterno(o),o.dir||'',o.entrega,o.hora,30),'_blank');
