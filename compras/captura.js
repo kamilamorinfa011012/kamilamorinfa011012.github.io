@@ -42,7 +42,7 @@ function parseShot(lines, W, H) {
   const top = H / W > 1.7 ? H * .115 : 0, words = s => (s.match(/\p{L}{3,}/gu) || []).length, ok = l => l.c >= 70 && l.y >= top && !used.has(l) && !STOP.test(l.t) && !/\$|%|:\s*$|^(peso|dimensi|material|item weight|weight)/i.test(l.t);
   let name = null;
   for (const strict of [true, false]) if (!name) L.forEach((l, i) => {
-    if (!(ok(l) || (!strict && l.c >= 85 && words(l.t) > 2 && /\s\p{Ll}{4,}/u.test(l.t) && !used.has(l) && !STOP.test(l.t) && !/\$|%/.test(l.t))) || words(l.t) < 2 || l.t.length < 10) return;
+    if (!(ok(l) || (!strict && l.c >= 85 && words(l.t) > 2 && /\s\p{Ll}{4,}/u.test(l.t) && !used.has(l) && !STOP.test(l.t) && !/\$|%|^(peso|dimensi|material|item weight|weight)/i.test(l.t))) || words(l.t) < 2 || l.t.length < 10) return;
     const g = [l]; let p = l;
     for (const q of L.slice(i + 1)) { if (g.length > 3 || q.y - p.y2 > h(p) * 1.3) break; if (q.y > p.y && ok(q) && Math.abs(q.x - l.x) < W * .04 && Math.abs(h(q) - h(l)) < h(l) * .5) g.push(p = q); }
     const t = g.map(q => q.t).join(" "), near = best && l.y > best.l.y ? Math.max(0, 25 - (l.y - best.l.y2) / H * 100) : 0, s = Math.min(t.length, 90) + near + l.c / 5;
