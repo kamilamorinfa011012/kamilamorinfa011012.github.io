@@ -1118,7 +1118,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='23 dic 2026 · aviso según el día';
+const APP_VER='25 dic 2026 · sincronización más resistente';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1178,7 +1178,7 @@ function pendGuardar(){try{localStorage.setItem('dg_pend',JSON.stringify(PEND))}
 let CHC=null;function chCache(){if(!CHC){try{CHC=JSON.parse(localStorage.getItem('dg_trozos')||'{}')}catch(e){CHC={}}}return CHC}
 async function leerTrozo(c,id){const C=chCache();if(C[id])return C[id];
   const m=await tg('editMessageReplyMarkup',{chat_id:c.chat,message_id:id,reply_markup:{inline_keyboard:[[{text:'·',callback_data:'v'+Math.random().toString(36).slice(2,10)}]]}});
-  if(!m||typeof m.text!=='string')throw new Error('trozo vacío');C[id]=m.text;return m.text}
+  if(!m||typeof m.text!=='string')throw new Error('trozo vacío');C[id]=m.text;try{localStorage.setItem('dg_trozos',JSON.stringify(C))}catch(e){}return m.text}
 async function bajarIndice(c,pm){const ix=JSON.parse(pm.text.slice(3));const d={app:'dulcegustito',v:2,from:ix.from,at:ix.at,config:{}};COLS.forEach(k=>d[k]=[]);
   for(const [h,id] of ix.b||[]){if(!id)continue;for(const l of (await tunz(await leerTrozo(c,id))).split('\n')){if(!l)continue;const [k,r]=JSON.parse(l);if(k==='config')d.config=r;else if(d[k])d[k].push(r)}}
   const C=chCache(),keep={};(ix.b||[]).forEach(([h,id])=>{if(id&&C[id])keep[id]=C[id]});CHC=keep;try{localStorage.setItem('dg_trozos',JSON.stringify(keep))}catch(e){}
@@ -1227,7 +1227,8 @@ async function syncNow(manual){if(!syncOn()||VIEW)return;if(SYNCING){SYNCPEND=tr
     else if(manual||n)toast(n?`Sincronizado: ${n} ${n===1?'cambio recibido':'cambios recibidos'}`:subido?'Sincronizado: tus cambios ya están en el canal':'Todo al día')}
   catch(e){
     if(e.espera){PAUSA=Date.now()+e.espera*1000+1000;ULTSUB=Date.now();setTimeout(()=>syncNow(false),e.espera*1000+1500);if(manual)toast(`Telegram pidió esperar ${e.espera} s. Se sincroniza solo después.`);DB.syncError='';save();return}
-    if(manual)toast('No se pudo '+paso+'. '+(String(e.message||e).slice(0,80)));DB.syncError=paso+': '+String(e.message||e).slice(0,120);save()}
+    const red=/failed to fetch|networkerror|load failed|network request failed/i.test(String(e.message||e)),msg=red?'no hay conexión con Telegram (revisa el internet; si Telegram solo te funciona con VPN, pon la VPN)':String(e.message||e).slice(0,120);
+    if(manual)toast('No se pudo '+paso+': '+msg,7000);DB.syncError=paso+': '+msg;save()}
   finally{SYNCING=false;if(SYNCPEND){SYNCPEND=false;setTimeout(()=>syncNow(false),1000)}}}
 let SYNCT=null;function syncPronto(){if(!syncOn())return;clearTimeout(SYNCT);SYNCT=setTimeout(()=>syncNow(false),3000)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&syncOn()&&Date.now()-LASTSYNC>15000)syncNow(false)});
