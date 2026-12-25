@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Compras Sheyla_Fertes</title>
+<meta name="claude:search" content="App móvil para un negocio de compras por encargo en SHEIN y Amazon: pedidos por cliente con fotos, cálculo de comisión y libras, facturas en PDF o imagen, pagos, avisos y ganancias. Verde oscuro y crema. Gestor de pedidos y facturación.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#123d39">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1a18">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1a18);--ink:light-dark(#122b28,#eef0e6);--soft:light-dark(#566a66,#9db0ab);--line:light-dark(#dfe0d3,#2a3d39);--sand:light-dark(#f6f2e4,#172825);--deep:light-dark(#123d39,#1a4a45);--tan:light-dark(#e8d0ae,#5b4526);--acc:light-dark(#123d39,#e8d0ae);--onacc:light-dark(#ffffff,#122b28);--good:light-dark(#17704a,#79d3a4);--bad:light-dark(#a8321f,#ff9c8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,p{margin:0}h1{font-size:24px;line-height:1.15}h2{font-size:18px;margin:26px 0 8px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active{opacity:.7}:focus-visible{outline:3px solid var(--tan);outline-offset:2px}
+.w{max-width:680px;margin:auto;padding-inline:16px}.soft{color:var(--soft)}.good{color:var(--good)}.bad{color:var(--bad)}.sm{font-size:14px}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.head{background:var(--deep);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 0 18px}
+.head .soft{color:#d5dfd3}.row{display:flex;align-items:center;gap:10px}.row>.g{flex:1}
+.back{background:none;border:0;color:#fff;font-size:26px;min-width:44px;height:44px;margin-left:-12px}
+.btn{border:0;border-radius:10px;background:var(--acc);color:var(--onacc);font-weight:650;min-height:48px;padding:10px 16px}
+.btn.two{background:var(--sand);color:var(--ink)}.btn.wide{width:100%}.btn.del{background:none;color:var(--bad)}a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cols.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:none}.chips button{flex:none;border:1px solid var(--line);background:none;border-radius:99px;min-height:44px;padding:6px 14px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:transparent}
+.o{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;align-items:center}
+.o img,.ph{width:52px;height:52px;object-fit:cover;border-radius:8px;background:var(--sand);display:block}
+.o b{display:block}.o .r{text-align:end}
+.al{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:start;border:0;background:var(--sand);padding:12px 14px;min-height:48px;margin-top:6px;border-radius:10px}
+label{display:block;font-size:14px;color:var(--soft)}label.f{margin-top:12px}
+input,select,textarea{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px}
+textarea{line-height:1.45;resize:vertical}
+.it{border-bottom:1px solid var(--line);padding:14px 0}.pic{width:84px;height:84px;border-radius:10px;border:1px dashed var(--soft);background:var(--sand);overflow:hidden;padding:0;font-size:13px;flex:none}.pic img{width:100%;height:100%;object-fit:cover;display:block}
+dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto}dt,dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line)}dd{text-align:end}dl .t{background:var(--deep);color:#fff;font-weight:700;padding:10px 12px;border:0}dl .p{background:var(--tan);font-weight:700;padding:10px 12px;border:0}
+.big{font-size:44px;font-weight:750;line-height:1.1;letter-spacing:-.02em}
+.bar{height:10px;background:var(--acc);border-radius:3px;}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 1.3fr 1fr 1fr;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));gap:4px;z-index:5}
+nav button{border:0;background:none;min-height:48px;font-size:13px;color:var(--soft);padding:0}nav button[aria-current=page]{font-size:12.5px;letter-spacing:-.02em;color:var(--ink);font-weight:700;background:var(--sand);border-radius:10px}nav .new{background:var(--acc);color:var(--onacc);border-radius:10px;font-weight:700;font-size:15px}
+.live{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom,0px));background:var(--deep);color:#fff;border-radius:12px;padding:12px 14px;margin-top:20px;z-index:3}
+dialog{border:0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));background:var(--bg);color:var(--ink);width:100%;max-width:680px;margin:auto auto 0;border-radius:18px 18px 0 0;max-height:92dvh;overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:rgb(0 0 0/.5)}dialog h2{margin-top:0}
+#crop{width:100%;aspect-ratio:1;touch-action:none;border-radius:10px;background:var(--sand);display:block}
+.pages canvas{width:100%;display:block;border:1px solid var(--line);margin-bottom:10px}
+#toast{position:fixed;inset:auto 16px calc(84px + env(safe-area-inset-bottom,0px));margin:auto;max-width:440px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;z-index:9;text-align:center}
+.test{background:var(--tan);padding:10px 0;font-size:14px}
+</style>
+<div id="app"><div class="head"><div class="w"><h1>Compras</h1></div></div></div>
+<nav id="nav" aria-label="Secciones"><button data-a="tab" data-v="pedidos">Pedidos</button><button data-a="tab" data-v="clientes">Clientes</button><button class="new" data-a="new">Nuevo</button><button data-a="tab" data-v="ganancias">Ganancias</button><button data-a="tab" data-v="ajustes">Ajustes</button></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept="image/*" hidden><input type="file" id="restore" accept=".json,application/json" hidden>
+<script src="calc.js"></script>
+<script src="factura.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
