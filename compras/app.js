@@ -89,9 +89,9 @@ const V = {
     ${f("client", "Cliente", 0, 'list="cl" autocomplete="off" autocapitalize="words"')}<datalist id="cl">${clients().map(k => `<option value="${esc(k.name)}">`).join("")}</datalist>
     <div class="cols">${f("phone", "Teléfono", 0, 'inputmode="tel"')}${f("date", "Fecha", 0, 'type="date"')}</div>${f("code", "Código")
       .replace("inputmode", "data-x")}
-    <h2>Artículos</h2>${ed.items.map((i, n) => { const g = (k, l, d, x = "") => `<label>${l}<input id="i-${i.id}-${k}" data-i="${i.id}" data-k="${k}" ${d ? 'inputmode="decimal"' : ""} ${x} value="${esc(i[k])}"></label>`; return `<div class="it"><div class="row" style="align-items:start"><button class="pic" data-a="pic" data-id="${i.id}">${i.photo ? `<img src="${esc(i.photo)}" alt="Cambiar foto">` : "Poner foto"}</button><div class="g">${g("desc", "Descripción")}</div></div>
+    <h2>Artículos</h2>${ed.items.map((i, n) => { const g = (k, l, d, x = "") => `<label>${l}<input id="i-${i.id}-${k}" data-i="${i.id}" data-k="${k}" ${d ? 'inputmode="decimal"' : ""} ${x} value="${esc(i[k])}"></label>`; return `<div class="it"><div class="row" style="align-items:start"><button class="pic" data-a="pic" data-id="${i.id}">${i.photo ? `<img src="${esc(i.photo)}" alt="Cambiar foto">` : "Poner captura"}</button><div class="g">${g("desc", "Descripción")}</div></div>
       <div class="cols" style="margin-top:10px">${g("det", "Color, talla")}${g("price", "Precio ($)", 1)}${g("qty", "Cantidad", 1)}${g("lb", "Peso total (lb)", 1)}</div><div style="margin-top:10px">${g("link", "Link (opcional)", 0, 'inputmode="url"')}</div>${ed.items.length > 1 ? `<button class="btn del" data-a="delitem" data-id="${i.id}">Quitar artículo ${n + 1}</button>` : ""}</div>`; }).join("")}
-    <button class="btn two wide" style="margin-top:14px" data-a="additem">Añadir artículo</button>
+    <div class="cols" style="margin-top:14px"><button class="btn" data-a="shots">Añadir capturas</button><button class="btn two" data-a="additem">Añadir a mano</button></div>
     <h2>Cobros</h2><div class="cols">${f("tax", "Impuesto de la tienda ($)", 1)}${f("fee", "Comisión (%)", 1)}${f("lbSell", "Cobro por libra ($)", 1)}${f("lbCost", "Me cobran la libra ($)", 1)}${f("dep", "Anticipo (%)", 1)}${f("minLb", "Mínimo de libras", 1)}</div>
     ${f("storePaid", "Lo que pagaste de verdad en la tienda ($, opcional)", 1)}<p class="soft sm">Si hubo cupón o cambió el precio, ponlo aquí y se ajusta tu ganancia. El cliente no lo ve.</p>${f("note", "Nota privada", 0)}
     <div class="live row" id="live"></div><button class="btn wide" style="margin-top:12px" data-a="save">Guardar pedido</button></div>`;
@@ -132,12 +132,35 @@ const MSG = {
 const wa = p => { const d = String(p).replace(/\D/g, ""); return d.length === 8 ? "53" + d : d; };
 
 // ---- Foto: encuadre de la captura ----
-let C = null;
+let C = null, Q = [];
+const CF = { desc: "Descripción", det: "Color, talla", price: "Precio ($)", qty: "Cantidad", lb: "Peso total (lb)" };
 async function cropOpen(file, id) {
-  const url = URL.createObjectURL(file), im = await loadImg(url); URL.revokeObjectURL(url); if (!im) return toast("No se pudo abrir esa imagen.");
-  C = { im, id, z: 1, cx: im.width / 2, cy: im.height > im.width * 1.4 ? im.height * .42 : im.height / 2, p: new Map() };
-  sheet(`<h2>Encuadra el artículo</h2><canvas id="crop" width="600" height="600"></canvas><label class="f">Acercar<input id="zoom" type="range" min="1" max="6" step=".02" value="1"></label><div class="cols" style="margin-top:12px"><button class="btn two" data-a="close">Cancelar</button><button class="btn" data-a="cropok">Usar foto</button></div>`); cropDraw();
+  const url = URL.createObjectURL(file), im = await loadImg(url); URL.revokeObjectURL(url); if (!im) { toast("No se pudo abrir esa imagen."); return nextShot(); }
+  const it = ed.items.find(i => i.id === id) || newItem(), blank = !it.photo && !it.desc && !it.price;
+  const me = C = { im, id, z: 1, cx: im.width / 2, cy: im.height > im.width * 1.4 ? im.height * .42 : im.height / 2, p: new Map(), f: "desc", own: {} };
+  sheet(`<h2>Encuadra el artículo${Q.length ? ` <span class="soft sm">quedan ${Q.length} más</span>` : ""}</h2><canvas id="crop" width="600" height="600"></canvas><label class="f">Acercar<input id="zoom" type="range" min="1" max="6" step=".02" value="1"></label>
+  <p id="ocr" class="sm" role="status" style="margin-top:14px"></p>${Object.entries(CF).map(([k, l]) => `<label class="f">${l}<input id="s-${k}" ${k === "desc" || k === "det" ? "" : 'inputmode="decimal"'} value="${esc(blank && k === "qty" ? 1 : it[k])}"></label>`).join("")}
+  <details id="more" hidden><summary>Todo lo que dice la captura</summary><p class="soft sm" id="where"></p><div id="lines"></div></details>
+  <div class="cols" style="margin-top:14px"><button class="btn two" data-a="close">Cancelar</button><button class="btn" data-a="cropok">Usar</button></div>${it.photo ? `<button class="btn del wide" data-a="datak">Usar los datos y dejar la foto anterior</button>` : ""}`); cropDraw(); where();
+  const say = t => { if (C === me) $("ocr").textContent = t; };
+  try {
+    const r = await Lector.read(file, say); if (C !== me) return;
+    for (const k in CF) if (r[k] && !me.own[k] && (!it[k] || (k === "qty" && blank))) $("s-" + k).value = r[k];
+    const miss = [["desc", "el nombre"], ["det", r.det ? "" : "el color o la talla"], ["price", "el precio"], ["lb", "el peso"]].filter(([k]) => !$("s-" + k).value).map(m => m[1]); if (r.det && !r.size) miss.splice(1, 0, "la talla");
+    say((r.lines.length ? "Leído: revisa los datos antes de usarlos." : "No encontré texto en esta captura.") + (r.doubt ? " Comprueba el punto del precio." : "") + (miss.length ? " No vi " + miss.join(", ").replace(/, ([^,]*)$/, " ni $1") + "." : ""));
+    if (r.lines.length) { $("more").hidden = false; $("lines").innerHTML = r.lines.map(t => `<button data-a="line">${esc(t)}</button>`).join(""); }
+  } catch (e) { console.error(e); say("No se pudo leer la captura. La primera vez hace falta internet; puedes escribir los datos."); }
 }
+const where = () => { if ($("where")) $("where").textContent = `Toca una línea para ponerla en «${CF[C.f]}». Para cambiar de campo, tócalo primero.`; };
+dlg.addEventListener("focusin", e => { const k = e.target.id?.startsWith("s-") && e.target.id.slice(2); if (C && k) { C.f = k; where(); } });
+function shotApply(photo) {
+  let i = ed.items.find(i => i.id === C.id) || (Q.auto && ed.items.find(i => !i.photo && !i.desc && !i.price)); if (!i) { i = newItem(); ed.items.push(i); }
+  if (photo) { const k = document.createElement("canvas"); k.width = k.height = 360; cropDraw(k); i.photo = k.toDataURL("image/jpeg", .82); }
+  for (const k in CF) i[k] = $("s-" + k).value.trim(); C = null; dlg.close(); keepDraft(); draw(false); nextShot();
+}
+function nextShot() { if (view.tab !== "editar" || !ed) Q = []; const f = Q.shift(); if (f) cropOpen(f, null); }
+function shots(files) { Q = [...files]; Q.auto = true; nextShot(); }
+dlg.addEventListener("close", () => { if (C && !dlg.open) { C = null; nextShot(); } });
 function cropDraw(k = $("crop")) { const s = Math.min(C.im.width, C.im.height) / C.z; C.cx = Math.min(C.im.width - s / 2, Math.max(s / 2, C.cx)); C.cy = Math.min(C.im.height - s / 2, Math.max(s / 2, C.cy)); C.s = s; const x = k.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, k.width, k.height); x.drawImage(C.im, C.cx - s / 2, C.cy - s / 2, s, s, 0, 0, k.width, k.height); }
 dlg.addEventListener("pointerdown", e => { if (e.target.id !== "crop") return; e.target.setPointerCapture(e.pointerId); C.p.set(e.pointerId, [e.clientX, e.clientY]); });
 dlg.addEventListener("pointermove", e => {
@@ -157,7 +180,10 @@ const A = {
   store(b) { if (ed.store === b.dataset.v) return; const auto = ed.code === nextCode(ed.store); ed.store = b.dataset.v; if (auto) ed.code = nextCode(ed.store); keepDraft(); draw(false); },
   additem() { const i = newItem(); ed.items.push(i); keepDraft(); draw(false); $(`i-${i.id}-desc`).focus(); }, delitem(b) { ed.items = ed.items.filter(i => i.id !== b.dataset.id); keepDraft(); draw(false); },
   pic(b) { $("file").dataset.id = b.dataset.id; $("file").value = ""; $("file").click(); },
-  cropok() { const k = document.createElement("canvas"); k.width = k.height = 360; cropDraw(k); ed.items.find(i => i.id === C.id).photo = k.toDataURL("image/jpeg", .82); C = null; dlg.close(); keepDraft(); draw(false); },
+  cropok: () => shotApply(true), datak: () => shotApply(false),
+  line(b) { const e = $("s-" + C.f), t = b.textContent, n = C.f === "desc" || C.f === "det"; if (n) e.value = e.value ? e.value + " " + t : t; else { const m = t.match(/\d+(?:[.,]\d+)?/); if (!m) return toast("Esa línea no tiene números."); e.value = m[0]; } C.own[C.f] = 1; toast("Añadido en " + CF[C.f] + "."); },
+  shots() { $("files").value = ""; $("files").click(); },
+  sharedadd() { dlg.close(); ed = S.draft; go("editar"); shots(SH); }, sharednew() { dlg.close(); if (S.draft) dropDraft(); ed = newOrder(); go("editar"); shots(SH); },
   async save() {
     ed.client = ed.client.trim(); ed.code = ed.code.trim();
     if (!ed.client) { toast("Falta el nombre del cliente."); return $("e-client").focus(); }
@@ -185,7 +211,8 @@ const waLink = () => { $("wa").href = `https://wa.me/${wa(cur().phone)}?text=${e
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b) Promise.resolve(A[b.dataset.a](b)).catch(err => { console.error(err); toast("Algo falló. Inténtalo otra vez."); }); });
 document.addEventListener("input", e => {
   const t = e.target, d = t.dataset;
-  if (d.e) { ed[d.e] = t.value; if (d.e === "client" && !ed.phone) { const k = clients().find(k => k.name.toLowerCase() === t.value.trim().toLowerCase()); if (k?.phone) $("e-phone").value = ed.phone = k.phone; } live(); keepDraft(); }
+  if (C && t.id?.startsWith("s-")) C.own[t.id.slice(2)] = 1;
+  else if (d.e) { ed[d.e] = t.value; if (d.e === "client" && !ed.phone) { const k = clients().find(k => k.name.toLowerCase() === t.value.trim().toLowerCase()); if (k?.phone) $("e-phone").value = ed.phone = k.phone; } live(); keepDraft(); }
   else if (d.i) { ed.items.find(i => i.id === d.i)[d.k] = t.value; live(); keepDraft(); }
   else if (d.c) { S.cfg[d.c] = t.value; clearTimeout(A.ct); A.ct = setTimeout(() => putMeta("cfg", S.cfg), 300); }
   else if (t.id === "q") { view.q = t.value; $("list").innerHTML = listHTML(); }
@@ -193,6 +220,7 @@ document.addEventListener("input", e => {
   else if (t.id?.startsWith("p-")) { const cup = $("p-cur").value === "CUP", r = num($("p-rate").value), a = $("p-amt"); $("p-rl").hidden = !cup; if (t.id === "p-cur" || (t.id === "p-rate" && !a.dataset.own)) { a.value = cup ? (r ? Math.round(a.dataset.usd * r) : "") : (+a.dataset.usd).toFixed(2); delete a.dataset.own; } if (t.id === "p-amt") a.dataset.own = 1; $("p-eq").textContent = cup && r ? "Son " + usd(r2(num(a.value) / r)) : ""; }
 });
 $("file").addEventListener("change", e => e.target.files[0] && cropOpen(e.target.files[0], e.target.dataset.id));
+$("files").addEventListener("change", e => e.target.files.length && shots(e.target.files));
 $("restore").addEventListener("change", async e => {
   let d; try { d = JSON.parse(await e.target.files[0].text()); if (d.app !== "compras-encargo" || !Array.isArray(d.orders) || !d.orders.every(o => o.id && o.code && Array.isArray(o.items) && Array.isArray(o.payments))) throw 0; } catch { return toast("Ese archivo no es una copia de esta app."); }
   ask(`La copia trae ${d.orders.length} pedidos. Los que tengan el mismo registro se reemplazan; los demás se quedan.`, "Restaurar", async () => { try { await tx("orders", s => { d.orders.forEach(o => s.put(o)); }); } catch { return fail(); } S.orders = [...new Map([...S.orders, ...d.orders].map(o => [o.id, o])).values()]; S.cfg = { ...CFG0, ...d.cfg }; await putMeta("cfg", S.cfg); draw(); toast("Copia restaurada."); });
@@ -206,6 +234,13 @@ function demo() {
     mk({ code: "SHE-TE-0034", client: "Otra clienta de ejemplo", date: ago(1), tax: 1.6, items: [it("Vestido", "Rojo / S", 18.5, .7, dress)] })
   ];
 }
+// Capturas que llegan con «Compartir» desde WhatsApp, SHEIN o la galería.
+let SH = [];
+async function shared() {
+  const c = await caches.open("compras-compartido"); SH = []; for (const k of await c.keys()) { SH.push(await (await c.match(k)).blob()); await c.delete(k); }
+  if (!SH.length) return toast("No llegó ninguna imagen."); if (!S.draft) return A.sharednew();
+  sheet(`<h2>Tienes un pedido sin terminar${S.draft.client ? " de " + esc(S.draft.client) : ""}</h2><div class="cols"><button class="btn two" data-a="sharednew">Descartarlo y empezar otro</button><button class="btn" data-a="sharedadd">Añadir ahí</button></div>`);
+}
 (async () => {
   try {
     DB = await openDB(); navigator.storage?.persist?.().catch(() => {});
@@ -213,6 +248,6 @@ function demo() {
     S.cfg = { ...CFG0, ...(await g("cfg")) }; S.draft = await g("draft") || null; S.backup = await g("backup") || 0;
     if (!LIVE && !S.orders.length && !(await g("demo"))) { S.orders = demo(); for (const o of S.orders) await putOrder(o); await putMeta("demo", 1); }
   } catch (e) { console.error(e); if (!LIVE && !S.orders.length) S.orders = demo(); toast("Este navegador no deja guardar datos."); }
-  history.replaceState({ tab: "pedidos" }, ""); draw();
+  const got = LIVE && new URLSearchParams(location.search).has("compartido"); history.replaceState({ tab: "pedidos" }, "", got ? "./" : undefined); draw(); if (got) shared().catch(console.error);
   if (LIVE && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
