@@ -1,5 +1,5 @@
 // Deja la app guardada para abrirla sin internet. Solo toca su propia caché.
-const V = "compras-v2", LEC = "compras-lector-1", SHARED = "compras-compartido", FILES = ["./", "index.html", "calc.js", "factura.js", "captura.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const V = "compras-v3", LEC = "compras-lector-1", SHARED = "compras-compartido", FILES = ["./", "index.html", "calc.js", "factura.js", "captura.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "no-cache" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("compras-") && ![V, LEC, SHARED].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

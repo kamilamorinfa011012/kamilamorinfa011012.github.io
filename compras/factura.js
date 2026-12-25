@@ -47,7 +47,7 @@ async function drawInvoice(o, cfg, statusName, withTerms = true) {
   headRow();
   for (const it of o.items) {
     font(22); const lb = has(it.lbReal) ? num(it.lbReal) : num(it.lb), im = await loadImg(it.photo);
-    const v = ["", it.desc, String(num(it.qty)), it.det, usd(num(it.price)), usd(r2(num(it.price) * num(it.qty))), lb ? lb.toFixed(2) + " lb" : "—"].map((s, i) => wrap(s, cw[i] - 16));
+    const v = ["", it.desc || "Artículo de " + o.store, String(num(it.qty)), it.det, usd(num(it.price)), usd(r2(num(it.price) * num(it.qty))), lb ? lb.toFixed(2) + " lb" : "—"].map((s, i) => wrap(s, cw[i] - 16));
     const h = Math.max(im ? 160 : 70, ...v.map(l => l.length * 28 + 28));
     if (y + h > H - 90) { page(); headRow(); }
     box(M, y, IW, h, "#fffdf8"); box(M, y + h - 1, IW, 1, LINE);

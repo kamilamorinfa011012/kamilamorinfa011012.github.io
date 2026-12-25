@@ -140,7 +140,7 @@ async function cropOpen(file, id) {
   const me = C = { im, id, z: 1, cx: im.width / 2, cy: im.height > im.width * 1.4 ? im.height * .42 : im.height / 2, p: new Map(), f: "desc", own: {} };
   sheet(`<h2>Encuadra el artículo${Q.length ? ` <span class="soft sm">quedan ${Q.length} más</span>` : ""}</h2><canvas id="crop" width="600" height="600"></canvas><label class="f">Acercar<input id="zoom" type="range" min="1" max="6" step=".02" value="1"></label>
   <p id="ocr" class="sm" role="status" style="margin-top:14px"></p>${Object.entries(CF).map(([k, l]) => `<label class="f">${l}<input id="s-${k}" ${k === "desc" || k === "det" ? "" : 'inputmode="decimal"'} value="${esc(blank && k === "qty" ? 1 : it[k])}"></label>`).join("")}
-  <details id="more" hidden><summary>Todo lo que dice la captura</summary><p class="soft sm" id="where"></p><div id="lines"></div></details>
+  <div id="coupon"></div><details id="more" hidden><summary>Todo lo que dice la captura</summary><p class="soft sm" id="where"></p><div id="lines"></div></details>
   <div class="cols" style="margin-top:14px"><button class="btn two" data-a="close">Cancelar</button><button class="btn" data-a="cropok">Usar</button></div>${it.photo ? `<button class="btn del wide" data-a="datak">Usar los datos y dejar la foto anterior</button>` : ""}`); cropDraw(); where();
   const say = t => { if (C === me) $("ocr").textContent = t; };
   try {
@@ -148,10 +148,15 @@ async function cropOpen(file, id) {
     for (const k in CF) if (r[k] && !me.own[k] && (!it[k] || (k === "qty" && blank))) $("s-" + k).value = r[k];
     const miss = [["desc", "el nombre"], ["det", r.det ? "" : "el color o la talla"], ["price", "el precio"], ["lb", "el peso"]].filter(([k]) => !$("s-" + k).value).map(m => m[1]); if (r.det && !r.size) miss.splice(1, 0, "la talla");
     say((r.lines.length ? "Leído: revisa los datos antes de usarlos." : "No encontré texto en esta captura.") + (r.doubt ? " Comprueba el punto del precio." : "") + (miss.length ? " No vi " + miss.join(", ").replace(/, ([^,]*)$/, " ni $1") + "." : ""));
+    if (r.from === "search" && $("s-desc").value === r.desc) $("ocr").textContent += " La descripción sale de lo que se buscó en la tienda.";
+    if (r.coupon && !it.price) $("coupon").innerHTML = `<button class="al" data-a="coupon" data-v="${esc(r.coupon)}"><b>Con cupón: ${usd(+r.coupon)}</b><span>Usar este precio</span></button>`;
+    if (!$("s-desc").value) tipos();
     if (r.lines.length) { $("more").hidden = false; $("lines").innerHTML = r.lines.map(t => `<button data-a="line">${esc(t)}</button>`).join(""); }
-  } catch (e) { console.error(e); say("No se pudo leer la captura. La primera vez hace falta internet; puedes escribir los datos."); }
+  } catch (e) { console.error(e); if (C === me && !$("s-desc").value) tipos(); say("No se pudo leer la captura. La primera vez hace falta internet; puedes escribir los datos."); }
 }
+const TIPOS = "Vestido,Blusa,Pulóver,Camisa,Pantalón,Short,Saya,Conjunto de ropa,Pijama,Ropa interior,Abrigo,Traje de baño,Ropa de bebé,Zapatos,Sandalias,Tenis,Bolso,Mochila,Cartera,Conjunto de joyería,Collar,Aretes,Reloj,Gafas,Gorra,Accesorio para el cabello,Maquillaje,Artículo de belleza,Artículo para el hogar,Artículo de cocina,Juguete,Accesorio para móvil".split(",");
 const where = () => { if ($("where")) $("where").textContent = `Toca una línea para ponerla en «${CF[C.f]}». Para cambiar de campo, tócalo primero.`; };
+function tipos() { $("s-desc").closest("label").insertAdjacentHTML("afterend", `<div id="tipos"><p class="soft sm" style="margin-top:8px">La captura no trae descripción. ¿Qué es?</p><div class="chips" style="padding:8px 0">${TIPOS.map(t => `<button data-a="tipo">${t}</button>`).join("")}</div></div>`); }
 dlg.addEventListener("focusin", e => { const k = e.target.id?.startsWith("s-") && e.target.id.slice(2); if (C && k) { C.f = k; where(); } });
 function shotApply(photo) {
   let i = ed.items.find(i => i.id === C.id) || (Q.auto && ed.items.find(i => !i.photo && !i.desc && !i.price)); if (!i) { i = newItem(); ed.items.push(i); }
@@ -182,6 +187,8 @@ const A = {
   pic(b) { $("file").dataset.id = b.dataset.id; $("file").value = ""; $("file").click(); },
   cropok: () => shotApply(true), datak: () => shotApply(false),
   line(b) { const e = $("s-" + C.f), t = b.textContent, n = C.f === "desc" || C.f === "det"; if (n) e.value = e.value ? e.value + " " + t : t; else { const m = t.match(/\d+(?:[.,]\d+)?/); if (!m) return toast("Esa línea no tiene números."); e.value = m[0]; } C.own[C.f] = 1; toast("Añadido en " + CF[C.f] + "."); },
+  coupon(b) { $("s-price").value = b.dataset.v; C.own.price = 1; toast("Precio con cupón puesto."); },
+  tipo(b) { $("s-desc").value = b.textContent; C.own.desc = 1; dlg.querySelectorAll("#tipos button").forEach(k => k.setAttribute("aria-pressed", k === b)); },
   shots() { $("files").value = ""; $("files").click(); },
   sharedadd() { dlg.close(); ed = S.draft; go("editar"); shots(SH); }, sharednew() { dlg.close(); if (S.draft) dropDraft(); ed = newOrder(); go("editar"); shots(SH); },
   async save() {
@@ -190,6 +197,7 @@ const A = {
     if (!ed.date) { toast("Falta la fecha."); return $("e-date").focus(); }
     if (!ed.code || S.orders.some(o => o.code === ed.code && o.id !== ed.id)) { toast("Ese código está vacío o ya existe."); return $("e-code").focus(); }
     const bad = ed.items.find(i => !(num(i.price) > 0) || !(num(i.qty) > 0)); if (bad) { toast("Hay un artículo sin precio o cantidad."); return $(`i-${bad.id}-price`).focus(); }
+    const nd = ed.items.find(i => !i.desc.trim()); if (nd) { toast("Falta la descripción de un artículo: sale en la factura."); return $(`i-${nd.id}-desc`).focus(); }
     if (!(await putOrder(ed))) return; const o = ed; S.orders = S.orders.filter(q => q.id !== o.id).concat(o); dropDraft(); go("pedido", { id: o.id }); toast("Pedido guardado.");
   },
   async status(b) { const o = cur(), k = b.dataset.v; o.status = k; if (k === "llego" && !o.marks.llego) o.marks.llego = today(); await putOrder(o); draw(false); if (k === "llego" && !calc(o).weighed) A.weigh(); },
