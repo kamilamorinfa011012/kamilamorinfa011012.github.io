@@ -146,6 +146,7 @@ h3{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:17px
 .hr{display:inline-block;background:var(--brand2);color:var(--brand);border-radius:8px;padding:1px 7px;font-weight:800;margin-right:2px}
 .datehead{font-family:var(--serif);font-weight:800;margin:16px 2px 8px;font-size:18px;color:var(--brand)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.subp{background:var(--badbg);border-radius:14px;padding:10px 14px;margin-top:8px}
 .ihoy{background:var(--brand);color:#fff7ee;border-radius:20px;padding:14px 16px;margin:10px 0 12px}.ihoy .lbl{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--brand2);margin-bottom:6px}
 .ihoy .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}.ihoy b{display:block;font:800 clamp(18px,5.6vw,22px)/1.15 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ihoy span{font-size:12px;color:var(--brand2)}
 .iacc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.iacc .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px}
@@ -387,6 +388,7 @@ function avisosApp(n){const av=[],at=atrasados(),ns=sinEnviar(),lc=listaCompras(
   if(at.length)av.push(['bad','⏰',`${at.length} ${at.length===1?'pedido atrasado sin marcar':'pedidos atrasados sin marcar'}`,'verAtrasados','','Revisar',`${at.length} atrasado${at.length>1?'s':''}`]);
   if(n&&ns&&!syncOn()&&(Date.now()-(DB.lastExport||0))>36e5*3)av.push(['warn','📤',`${ns} ${ns===1?'cambio sin enviar':'cambios sin enviar'}`,'exportar','','Enviar',`${ns} sin enviar`]);
   if(lc.length)av.push(['warn','🛒',`${lc.length} ${lc.length===1?'cosa para comprar':'cosas para comprar'}`,'go','inventario','Ver',`${lc.length} para comprar`]);
+  const sp=subidasPend();if(sp.length){const nm=[...new Set(sp.map(c=>{const i=byId('insumos',c.insumoId);return i?i.nombre:'?'}))];av.push(['bad','📈',`Subió ${nm.length===1?'el precio de '+nm[0]:'el precio de '+nm.length+' insumos'}: revisa los dulces`,'verSubidas','','Revisar',`${nm.length} insumo${nm.length>1?'s':''} más caro${nm.length>1?'s':''}`])}
   return av}
 /* ----- Inicio: resumen del día ----- */
 V.inicio=()=>{const t=today(),mn=addDays(t,1),H=new Date().getHours(),act=o=>o.estado==='pendiente'||o.estado==='listo';
@@ -750,7 +752,7 @@ V.inventario=()=>{
   ${LC.length?`<table>${LC.map(x=>`<tr data-a="editInsumo" data-id="${x.i.id}"><td>${esc(x.i.nombre)}<div class="muted">${x.ped?'no alcanza para lo pendiente':'hay '+fmt(Math.max(0,x.hay))+' · mínimo '+fmt(x.min)}</div></td><td class="r"><b>${fmt(x.falta)} ${x.i.unidad}</b></td></tr>`).join('')}</table><button class="btn block" style="margin-top:10px" data-a="copiarCompras">Copiar para WhatsApp</button>`:`<p class="muted" style="margin:8px 0 0">${hayMin?'No hace falta comprar nada por ahora.':'Toca Mínimos y pon cuánto quieres tener como poco de cada cosa.'}</p>`}</div>`;
   if(PR.length)h+=`<details class="card grp" data-k="prep"><summary><b>🥣 Preparaciones base</b><span class="muted">${PR.length} · toca para ver lo que hay y anotar una tanda</span></summary><table style="margin-top:8px">${PR.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr><td data-a="editPrep" data-id="${i.id}">${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}<div class="muted">${u===null?'falta receta o rendimiento':fmtU(u)+' '+B()+'/'+i.unidad}</div></td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r"><button class="btn sm" data-a="tanda" data-id="${i.id}">Hice tanda</button></td></tr>`}).join('')}</table><p class="muted help">Toca el nombre para editar la receta. "Hice tanda" solo hace falta para lo que preparan por adelantado y guardan; si no hay nada hecho, los pedidos descuentan directamente los ingredientes.</p></details>`;
   if(!L.length)return h+'<div class="card muted">Agrega tus insumos (harina, azúcar, huevos, leche condensada…) con su último precio de compra.</div>';
-  h+=`<h3>Insumos <span class="muted" style="font-weight:600;font-size:14px">(${L.length})</span></h3><input type="search" class="filtro" data-fil="tins" placeholder="🔍 Buscar insumo…" autocomplete="off"><div class="card"><table id="tins"><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Costo</th></tr>${L.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr data-a="editInsumo" data-id="${i.id}"><td>${i.deco?'🎀 ':''}${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}</td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r muted">${i.sinCosto?'sin costo':u===null?'sin precio':fmtU(u)+' '+B()+'/'+i.unidad}</td></tr>`}).join('')}</table><p class="muted help">Toca un insumo para editarlo. La existencia sube con las compras y baja sola cuando un pedido pasa a "Listo". Si aparece en negativo, usa "Corregir existencia".</p></div>`;
+  h+=`<h3>Insumos <span class="muted" style="font-weight:600;font-size:14px">(${L.length})</span></h3><input type="search" class="filtro" data-fil="tins" placeholder="🔍 Buscar insumo…" autocomplete="off"><div class="card"><table id="tins"><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Costo</th></tr>${L.map(i=>{const st=s[i.id]||0,u=unitCost(i),low=num(i.minimo)>0&&st<=num(i.minimo);return `<tr data-a="editInsumo" data-id="${i.id}"><td>${i.deco?'🎀 ':''}${esc(i.nombre)} ${low?'<span class="tag t-bad">Poco</span>':''}${(()=>{const c=subidasPend().find(x=>x.insumoId===i.id);return c?` <span class="tag t-bad">↑ ${fmt(c.subio.pct,0)}%</span>`:''})()}</td><td class="r" style="${st<0?'color:var(--bad)':''}">${fmt(st)} ${i.unidad}</td><td class="r muted">${i.sinCosto?'sin costo':u===null?'sin precio':fmtU(u)+' '+B()+'/'+i.unidad}</td></tr>`}).join('')}</table><p class="muted help">Toca un insumo para editarlo. La existencia sube con las compras y baja sola cuando un pedido pasa a "Listo". Si aparece en negativo, usa "Corregir existencia".</p></div>`;
   const C=live('compras').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||b.updatedAt-a.updatedAt);
   if(C.length)h+=`<div class="row between"><h3>Últimas compras y gastos</h3><button class="btn sm sec" data-a="verCompras">Ver todo</button></div><div class="card"><table>${C.slice(0,6).map(filaCompra).join('')}</table></div>`;
   return h;
@@ -841,7 +843,26 @@ function openTanda(id){const p=byId('insumos',id);if(!p.receta||!p.receta.length
 
 const compraCUP=c=>toCUP(num(c.costo),c.moneda,c.moneda==='USD'?(num(c.tasa)||T()):T());
 const compraUSD=c=>c.moneda==='USD'?num(c.costo):((num(c.tasa)||T())?num(c.costo)/(num(c.tasa)||T()):0);
-function filaCompra(c){const i=c.insumoId?byId('insumos',c.insumoId):null;return `<tr><td data-a="editCompra" data-id="${c.id}" style="cursor:pointer">${fdate(c.fecha)} <span class="muted" style="font-size:12px">✏️</span><div class="muted">${c.insumoId?esc(i?i.nombre:'?'):'➕ '+esc(c.descripcion||'Otro gasto')}</div></td><td class="r" data-a="editCompra" data-id="${c.id}">${c.insumoId?fmt(num(c.cantidad))+' '+(i?i.unidad:''):''}<div class="muted">${fmt(num(c.costo))} ${c.moneda}${c.noStock?' · ya contada':''}</div></td><td class="r"><button class="x" data-a="delCompra" data-id="${c.id}">×</button></td></tr>`}
+/* ----- aviso de subida de precio de un insumo ----- */
+const unidadCompra=c=>num(c.cantidad)>0&&num(c.costo)>0?toBase(num(c.costo),c.moneda,num(c.tasa)||T())/num(c.cantidad):0;
+/* precio por unidad de la compra anterior de ese insumo (o el precio de referencia del insumo si no hay compras) */
+function precioAnterior(ins,sinId){const C=live('compras').filter(c=>c.insumoId===ins.id&&c.id!==sinId&&unidadCompra(c)>0).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(b.ts||0)-(a.ts||0));
+  if(C.length)return {u:unidadCompra(C[0]),fecha:C[0].fecha};if(num(ins.cantidad)>0&&num(ins.precio)>0)return {u:toBase(num(ins.precio),ins.moneda,num(ins.tasa)||T())/num(ins.cantidad),fecha:null};return null}
+/* dulces que llevan ese insumo, también dentro de una preparación */
+function dulcesCon(insId){const usa=(rec,d)=>(rec||[]).some(r=>r.insumoId===insId||(d<3&&(()=>{const x=byId('insumos',r.insumoId);return x&&x.prep&&usa(x.receta,d+1)})()));
+  return live('productos').filter(p=>usa(p.receta,0))}
+const subidasPend=()=>live('compras').filter(c=>c.subio&&!c.revisado&&c.fecha>=addDays(today(),-30));
+function verSubidas(ids){const L=(ids?ids.map(id=>byId('compras',id)).filter(Boolean):subidasPend());if(!L.length)return;
+  const P=new Map();L.forEach(c=>dulcesCon(c.insumoId).forEach(p=>P.set(p.id,p)));
+  const filas=[...P.values()].map(p=>{const c=costoProducto(p),pc=toBase(num(p.precio),p.moneda),pct=pc>0?(pc-c.cost)/pc*100:null,m=metaDe(p);return {p,pct,m,bajo:pct!==null&&pct<m-0.05}}).sort((a,b)=>(b.bajo-a.bajo)||((a.pct??999)-(b.pct??999)));
+  const nb=filas.filter(x=>x.bajo).length;
+  sheet(`<h2>📈 Subió el precio</h2>
+  ${L.map(c=>{const i=byId('insumos',c.insumoId);return `<div class="subp"><b>${esc(i?i.nombre:'?')}</b><div>${fmtU(c.subio.antes)} → <b style="color:var(--bad)">${fmtU(c.subio.ahora)} ${B()}/${i?i.unidad:''}</b> <span class="tag t-bad">+${fmt(c.subio.pct,0)}%</span></div><div class="muted" style="font-size:12.5px">compra del ${fdate(c.fecha)}</div></div>`}).join('')}
+  ${filas.length?`<p style="margin:14px 0 6px"><b>Revisa el precio de ${filas.length===1?'este dulce':'estos '+filas.length+' dulces'}</b>${nb?` · <span style="color:var(--bad);font-weight:800">${nb} ya gana${nb>1?'n':''} menos de su meta</span>`:''}</p>
+  <div class="card clist">${filas.map(x=>`<div class="cprod" data-a="editProd" data-id="${x.p.id}"><div style="flex:1;min-width:0"><b>${esc(x.p.nombre)}</b><div class="muted" style="font-size:13px">${fmt(num(x.p.precio))} ${x.p.moneda} · meta ${fmt(x.m,0)}%</div></div>${x.pct===null?'<span class="muted">sin precio</span>':`<span class="pct ${x.bajo?'lo':'hi'}">${fmt(x.pct,0)}%</span>`}</div>`).join('')}</div>`
+  :'<p class="muted">Ningún dulce del catálogo lleva este insumo en su receta.</p>'}
+  <div class="row" style="margin-top:12px"><button class="btn sec" data-a="subRevisado" data-id="${L.map(c=>c.id).join(',')}">Ya lo revisé</button>${nb?`<button class="btn" style="flex:1" data-a="subAjustar" data-id="${L.map(c=>c.id).join(',')}">Ajustar precios a la meta</button>`:''}</div>`)}
+function filaCompra(c){const i=c.insumoId?byId('insumos',c.insumoId):null;return `<tr><td data-a="editCompra" data-id="${c.id}" style="cursor:pointer">${fdate(c.fecha)} <span class="muted" style="font-size:12px">✏️</span><div class="muted">${c.insumoId?esc(i?i.nombre:'?'):'➕ '+esc(c.descripcion||'Otro gasto')}</div></td><td class="r" data-a="editCompra" data-id="${c.id}">${c.insumoId?fmt(num(c.cantidad))+' '+(i?i.unidad:''):''}<div class="muted">${fmt(num(c.costo))} ${c.moneda}${c.noStock?' · ya contada':''}</div>${c.subio?`<div style="color:var(--bad);font-weight:800;font-size:12.5px">↑ +${fmt(c.subio.pct,0)}% más caro</div>`:''}</td><td class="r"><button class="x" data-a="delCompra" data-id="${c.id}">×</button></td></tr>`}
 function verCompras(){const C=live('compras').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||b.updatedAt-a.updatedAt);const g={};C.forEach(c=>{const k=(c.fecha||'').slice(0,7);(g[k]=g[k]||[]).push(c)});
   const tot=C.reduce((s,c)=>s+compraCUP(c),0);
   sheet(`<div class="row between"><h2>Compras y gastos</h2><button class="btn sm" data-a="newCompra">+ Añadir</button></div><div class="card"><div class="row between"><span>Total desde el inicio</span><b>${money(tot)}</b></div></div>`+
@@ -1118,7 +1139,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='25 dic 2026 · sincronización más resistente';
+const APP_VER='26 dic 2026 · aviso de subida de precio';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1453,8 +1474,14 @@ const A={
     const ins=byId('insumos',val('k_ins')),can=num(val('k_can'));if(!ins)return toast('Elige un insumo');if(can<=0)return toast('Falta la cantidad');
     if(!EDITC){const prev=unitCost(ins),pu=cos>0?toBase(cos,mon,num(val('k_tasa'))||T())/can:0;
      if(prev>0&&pu>0&&(pu>prev*4||pu<prev/4)&&!confirm(`Ojo: con estos datos ${ins.nombre} sale a ${fmt(pu,4)} ${B()} por ${ins.unidad}, y hasta ahora costaba ${fmt(prev,4)} ${B()} por ${ins.unidad}.\n\n¿Pusiste bien la cantidad en ${ins.unidad}? (por ejemplo 12 kg son 12000 g)\n\nToca Aceptar solo si el precio de verdad cambió tanto.`))return}
-    put('compras',{...(EDITC?{id:EDITC}:{}),fecha:val('k_fec')||today(),insumoId:ins.id,cantidad:can,costo:cos,moneda:mon,tasa:num(val('k_tasa'))||T(),noStock:document.getElementById('k_ns').checked});
-    closeSheet();toast('Compra registrada');render()},
+    const ant=precioAnterior(ins,EDITC),pu=cos>0?toBase(cos,mon,num(val('k_tasa'))||T())/can:0,sube=ant&&ant.u>0&&pu>ant.u*1.03?{antes:ant.u,ahora:pu,pct:(pu/ant.u-1)*100}:null;
+    const prevC=EDITC&&byId('compras',EDITC),rec={...(prevC||{}),...(EDITC?{id:EDITC}:{}),fecha:val('k_fec')||today(),insumoId:ins.id,cantidad:can,costo:cos,moneda:mon,tasa:num(val('k_tasa'))||T(),noStock:document.getElementById('k_ns').checked};
+    if(sube){rec.subio=sube;if(!prevC||!prevC.subio||Math.abs(prevC.subio.ahora-sube.ahora)>1e-9)delete rec.revisado}else delete rec.subio;
+    const g=put('compras',rec);closeSheet();render();
+    if(sube&&dulcesCon(ins.id).length)setTimeout(()=>verSubidas([g.id]),350);else toast(sube?`Compra registrada · ${ins.nombre} subió ${fmt(sube.pct,0)}%`:'Compra registrada')},
+  verSubidas:()=>verSubidas(),
+  subRevisado:ids=>{ids.split(',').forEach(id=>{const c=byId('compras',id);if(c)put('compras',{...c,revisado:true})});closeSheet();render();toast('Listo')},
+  subAjustar:ids=>{ids.split(',').forEach(id=>{const c=byId('compras',id);if(c)put('compras',{...c,revisado:true})});closeSheet();render();setTimeout(openMeta,300)},
   editCompra:id=>openCompra({editId:id}),
   delCompra:id=>{const cc=byId('compras',id);if(!confirm(cc&&cc.insumoId&&!cc.noStock?'¿Eliminar esta compra? La existencia de ese insumo bajará en esa cantidad. Si ya hiciste un conteo, después corrige la existencia.':'¿Eliminar esta compra o gasto?'))return;remove('compras',id);const ab=$('#sheet').classList.contains('open');render();if(ab)verCompras()},
   verCompras,
