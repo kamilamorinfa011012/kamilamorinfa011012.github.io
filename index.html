@@ -146,6 +146,7 @@ h3{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:17px
 .hr{display:inline-block;background:var(--brand2);color:var(--brand);border-radius:8px;padding:1px 7px;font-weight:800;margin-right:2px}
 .datehead{font-family:var(--serif);font-weight:800;margin:16px 2px 8px;font-size:18px;color:var(--brand)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.fent{display:flex;gap:8px;flex-wrap:wrap}.fent .chip{flex:1;min-height:44px}.fent .chip.on{background:var(--dark);color:#fff;border-color:var(--dark)}
 .subp{background:var(--badbg);border-radius:14px;padding:10px 14px;margin-top:8px}
 .ihoy{background:var(--brand);color:#fff7ee;border-radius:20px;padding:14px 16px;margin:10px 0 12px}.ihoy .lbl{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--brand2);margin-bottom:6px}
 .ihoy .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}.ihoy b{display:block;font:800 clamp(18px,5.6vw,22px)/1.15 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ihoy span{font-size:12px;color:var(--brand2)}
@@ -587,14 +588,20 @@ function hacerRuta(){const casa=DB.config.casa;if(!casa)return toast('Primero gu
   ${sin.length?`<div style="margin-top:${R.length?12:0}px"><b style="color:var(--warn)">Sin ubicación (ponlos tú en la ruta):</b>${sin.map(o=>`<div style="margin-top:4px">• ${esc(o.cliente)}: ${esc(o.dir||'sin dirección')} · <button class="lk" data-a="rutaMarcar" data-id="${o.id}">🗺️ marcar en el mapa</button></div>`).join('')}<p class="muted" style="font-size:13px;margin:6px 0 0">Al marcarlo, se guarda en el cliente para las próximas veces.</p></div>`:''}
   <button class="btn sec block" style="margin-top:10px" data-a="rutaMandar">📤 Mandar la ruta (al mensajero o a ti)</button></div>`;
   $('#rutaRes').scrollIntoView({behavior:'smooth',block:'start'})}
+/* día de entrega: botones Hoy / Mañana / Otro día y la fecha escrita debajo */
+function pintarEnt(otro){const v=val('f_ent'),t=today(),m=addDays(t,1),k=!v?'':v===t?'hoy':v===m?'man':'otro',inp=$('#f_ent');if(!inp)return;
+  document.querySelectorAll('.fent .chip').forEach(b=>b.classList.toggle('on',b.dataset.id===(otro?'otro':k)));
+  inp.style.display=otro||k==='otro'?'':'none';const tx=$('#entTxt');if(tx)tx.innerHTML=v?`${v<t?'<b style="color:var(--bad)">Ya pasó:</b> ':''}${fdate(v)}`:'<span style="color:var(--warn)">Elige el día de entrega</span>'}
 function openPedido(id,rapida){
-  const o=id?JSON.parse(JSON.stringify(byId('pedidos',id))):rapida?{cliente:'Venta directa',tel:'',entrega:today(),hora:'',moneda:'CUP',items:[],ajuste:0,cobrado:0,notas:'',estado:'entregado',fecha:today(),tasa:0,tipo:'recoge',dir:'',rapida:true}:{cliente:'',tel:'',entrega:addDays(today(),1),hora:'',moneda:'CUP',items:[],ajuste:0,cobrado:0,notas:'',estado:'pendiente',fecha:today(),tasa:0,tipo:'domicilio',dir:''};
+  const o=id?JSON.parse(JSON.stringify(byId('pedidos',id))):rapida?{cliente:'Venta directa',tel:'',entrega:today(),hora:'',moneda:'CUP',items:[],ajuste:0,cobrado:0,notas:'',estado:'entregado',fecha:today(),tasa:0,tipo:'recoge',dir:'',rapida:true}:{cliente:'',tel:'',entrega:'',hora:'',moneda:'CUP',items:[],ajuste:0,cobrado:0,notas:'',estado:'pendiente',fecha:today(),tasa:0,tipo:'domicilio',dir:''};
   const R=!id&&rapida;
   D=o;
   sheet(`<h2>${R?'⚡ Venta rápida':(id?'Editar':'Nuevo')+' pedido'}</h2>${R?'<p class="muted help">Para lo que se vende al momento (por ejemplo, lo que sobró de una tanda). Queda como entregado y cobrado hoy.</p>':''}
   <label>Cliente</label><input id="f_cli" autocomplete="off" list="clis" autocapitalize="words"><datalist id="clis">${clientes().map(c=>`<option value="${esc(c.cliente)}">`).join('')}</datalist><div class="muted" id="cliHint" style="margin-top:4px"></div>
   <div class="grid2"><div ${R?'style="display:none"':''}><label>Teléfono</label><input id="f_tel" inputmode="tel"></div><div><label>Moneda de pago</label><select id="f_mon"><option>CUP</option><option>USD</option></select></div></div>
-  <div class="grid2" ${R?'style="display:none"':''}><div><label>Día de entrega</label><input type="date" id="f_ent"></div><div><label>Hora</label><input type="time" id="f_hora"></div></div>
+  <div ${R?'style="display:none"':''}><label>Día de entrega</label><div class="fent"><button type="button" class="chip" data-a="entDia" data-id="hoy">Hoy</button><button type="button" class="chip" data-a="entDia" data-id="man">Mañana</button><button type="button" class="chip" data-a="entDia" data-id="otro">Otro día</button></div>
+  <input type="date" id="f_ent" style="display:none"><div id="entTxt" class="muted" style="margin-top:4px"></div>
+  <label>Hora</label><input type="time" id="f_hora"></div>
   <div class="grid2" ${R?'style="display:none"':''}><div><label>Entrega</label><select id="f_tipo"><option value="domicilio">A domicilio</option><option value="recoge">Lo recogen</option></select></div><div><label>Dirección</label><input id="f_dir" autocomplete="off"></div></div>
   <div id="locBox" ${R?'style="display:none"':''}></div>
   <h3>Dulces</h3><input id="pbus" class="pbus" type="search" placeholder="🔍 Buscar dulce…" autocomplete="off"><div class="pgrid" id="pgrid"></div>
@@ -614,7 +621,7 @@ function openPedido(id,rapida){
   ${id?`<div class="row" style="margin-top:12px">${o.estado!=='cancelado'?`<button class="btn bad sm" data-a="cancelPedido" data-id="${id}">Cancelar pedido</button>`:''}<button class="btn bad sm" data-a="delPedido" data-id="${id}">Eliminar</button></div>`:''}
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="savePedido">${R?'Registrar venta':'Guardar'}</button></div>`);
   setv('f_cli',o.cliente);setv('f_tel',o.tel);setv('f_mon',o.moneda);setv('f_ent',o.entrega);setv('f_hora',o.hora);setv('f_tipo',o.tipo||'domicilio');setv('f_dir',o.dir);setv('f_aj',o.ajuste||'');setv('f_cob',o.cobrado||'');setv('f_prop',o.propina||'');if(num(o.propina)||o.mensajero){const d=document.querySelector('.mas-op');if(d)d.open=true}setv('f_est',o.estado||'pendiente');if(!id||o.rapida)$('#estBox').style.display='none';setv('f_quien',o.mensajero?'mensajero':'');setv('f_not',o.notas);setv('f_tasa',o.tasa||T()||'');
-  renderPgrid();renderLines();renderLoc();cliMatch();renderFotos();
+  renderPgrid();renderLines();renderLoc();cliMatch();renderFotos();pintarEnt();
 }
 function renderPgrid(){
   const qf=(($('#pbus')||{}).value||'').trim().toLowerCase(),norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -1139,7 +1146,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='26 dic 2026 · aviso de subida de precio';
+const APP_VER='27 dic 2026 · día de entrega obligatorio';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1367,6 +1374,7 @@ const A={
   rango:id=>{state.r=id;render()},
   close:closeSheet,
   newPedido:()=>openPedido(),
+  entDia:k=>{const t=today();if(k==='hoy')setv('f_ent',t);else if(k==='man')setv('f_ent',addDays(t,1));else{pintarEnt(true);const i=$('#f_ent');if(i){i.focus();try{i.showPicker&&i.showPicker()}catch(e){}}return}pintarEnt()},
   ventaRapida:()=>openPedido(null,true),
   editPedido:id=>openPedido(id),
   verDulce:n=>{const [a,b]=rango(state.r);const L=live('pedidos').filter(o=>o.estado!=='cancelado'&&!esAnterior(o)&&o.entrega>=a&&o.entrega<=b&&o.items.some(i=>keyItem(i)===n)).sort((x,y)=>(y.entrega||'').localeCompare(x.entrega||''));
@@ -1426,7 +1434,10 @@ const A={
     $('#customBox').innerHTML='';renderLines();renderPgrid()},
   cobTodo:()=>{setv('f_cob',r2(orderTotal(D)))},
   savePedido:()=>{delete D._tipoTocado;D.cliente=val('f_cli').trim();D.tel=val('f_tel').trim();D.entrega=val('f_ent');D.hora=val('f_hora');D.tipo=val('f_tipo');D.dir=val('f_dir').trim();D.ajuste=num(val('f_aj'));D.cobrado=num(val('f_cob'));D.propina=num(val('f_prop'));if(D.updatedAt&&!D.rapida&&val('f_est'))D.estado=val('f_est');D.mensajero=val('f_quien')==='mensajero';D.notas=val('f_not').trim();D.items=D.items.filter(i=>num(i.cantidad)>0);if(D.rapida&&!D.updatedAt){D.estado='entregado';if(!D.cliente)D.cliente='Venta directa';}
-    if(!D.cliente)return toast('Falta el nombre del cliente');if(!D.items.length)return toast('Añade al menos un dulce');
+    if(!D.cliente)return toast('Falta el nombre del cliente');
+    if(!D.rapida){if(!D.entrega){toast('Falta el día de entrega');const f=$('.fent');if(f)f.scrollIntoView({block:'center',behavior:'smooth'});return}
+      const antes=D.updatedAt&&byId('pedidos',D.id);if(D.entrega<today()&&(!antes||antes.entrega!==D.entrega)&&!confirm(`El día de entrega (${fdate(D.entrega)}) ya pasó.\n\n¿Guardar el pedido con esa fecha?`))return}
+    if(!D.items.length)return toast('Añade al menos un dulce');
     {const dup=D.items.filter(i=>i.insumo).filter(l=>D.items.some(i=>!i.insumo&&(i.receta||[]).some(r=>r.insumoId===(l.receta[0]||{}).insumoId)));
      if(dup.length&&!confirm(`${dup.map(l=>l.nombre).join(', ')} ya va en la receta de algún dulce de este pedido. Si lo dejas también suelto, se descuenta dos veces.\n\n¿Es un envase extra de verdad? (Aceptar = dejarlo, Cancelar = revisar)`))return}D.tasa=num(val('f_tasa'))||T();if(D.rapida&&!D.updatedAt&&!num(D.cobrado))D.cobrado=r2(orderTotal(D));const nuevo=!D.updatedAt,esR=!!D.rapida,D0=put('pedidos',D);closeSheet();toast(esR&&nuevo?'Venta registrada':'Pedido guardado');if(nuevo){state.v='pedidos';if(state.f==='hoy'||state.f==='cobrar')state.f='proximos'}render();if(nuevo&&!esR){if(syncOn()){syncNow(false);if(waNum(D0.tel))ofrecerConfirmar(D0)}else avisarGrupo(D0)}},
   cancelPedido:id=>{if(!confirm('¿Cancelar este pedido? No contará en ventas ni gastará insumos.'))return;const o=byId('pedidos',id);o.estado='cancelado';put('pedidos',o);closeSheet();render()},
@@ -1538,6 +1549,7 @@ function onEdit(e){
   if(t.id==='f_cli'){cliMatch();return}
   if(t.id==='f_tipo')D._tipoTocado=1;
   if(MOD&&t.dataset.mi!==undefined){const f=MOD.filas[+t.dataset.mi];if(t.dataset.f==='i'){f.i=t.value;if(e.type==='change')renderMod()}else{f.c=t.value;renderModRes()}return}
+  if(t.id==='f_ent'){pintarEnt(true);return}
   if(t.id==='f_loc'&&D){const l=leerLoc(t.value);if(l){D.loc=l;renderLoc();toast('Ubicación guardada. Toca Guardar')}else if(/goo\.gl|maps\.app/i.test(t.value))toast('Ese enlace corto no trae las coordenadas. En Google Maps deja el dedo sobre el punto y copia los números que salen arriba.',7000);return}
   if(MOD&&t.id==='m_pre'){MOD.pre=t.value;renderModRes();return}
   if(MOD&&t.id==='m_can'){MOD.can=t.value;renderModRes();return}
