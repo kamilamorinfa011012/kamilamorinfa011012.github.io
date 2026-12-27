@@ -51,12 +51,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid #c98a62;border-color:t
 .cprod{display:flex;align-items:center;gap:10px}.cprod .pn{flex:1;min-width:0}.cprod .pn b{display:block}
 .pct{flex:none;min-width:52px;text-align:center;padding:6px 10px;border-radius:999px;font-weight:800;font-size:15px}
 .pct.hi{background:#dcefd9;color:#2f6b2a}.pct.mid{background:#f8e6bf;color:#8a5a00}.pct.lo{background:#f6d6cf;color:#a3341f}
-.avance{margin:4px 0 10px}.avance b{font-size:16px}.barra{height:10px;border-radius:99px;background:var(--brand2);overflow:hidden;margin-top:6px}.barra i{display:block;height:100%;background:var(--ok,#2e7d32);border-radius:99px}
-.tks{display:flex;flex-direction:column}.tk{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.tk.bas{border-top:0;padding:0 0 6px 22px;gap:10px}.tkt{min-width:0;overflow-wrap:anywhere;font-size:16px;line-height:1.3}.tk.bas .tkt{font-size:15px}
-.ckb{flex:0 0 auto;width:52px;height:52px;border-radius:14px;border:2.5px solid #b98a6a;background:#fff;font:900 28px/1 system-ui,sans-serif;color:#fff;display:flex;align-items:center;justify-content:center;padding:0}.ckb.sm{width:44px;height:44px;border-radius:12px;font-size:24px}
-.tk.ok .ckb{background:var(--ok,#2e7d32);border-color:var(--ok,#2e7d32)}.ckb:disabled{opacity:.8}
-.hechos{margin-top:10px;opacity:.55}.hechos .tkt b{text-decoration:line-through}.hh{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.yalisto{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#e8f3e5;border-radius:12px;padding:10px 12px;margin-bottom:8px}.yalisto span{min-width:0;overflow-wrap:anywhere}
+.tap{cursor:pointer}.hzr{margin-left:auto;flex:0 0 auto;font-size:13px;font-weight:800;color:var(--brand)}
+.rec{font-size:19px;line-height:1.35}.rec .rtit{font-size:26px;margin-bottom:0}.rsub{margin:2px 0 10px;font-size:15px}
+.rbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}.rbox.cam{border:2px solid #e3a36f;background:#fff4e8}
+.rhd{font-size:20px;margin-bottom:8px}.rhd b{font-size:21px}.rec .hh{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:8px 0 2px}
+.rcl{display:flex;flex-direction:column}.rci{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:9px 0;border-top:1px dashed var(--line)}.rci:first-child{border-top:0}
+.rci .rn{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.rci .rq{flex:0 0 auto;font-size:21px;font-weight:900;white-space:nowrap}.rbt{flex-basis:100%;margin-top:4px;text-align:left}
+.rbase{margin-top:10px}.rbase>summary{font-size:16px;font-weight:700;color:var(--brand);cursor:pointer;padding:6px 0}.rbase .rci{font-size:17px;padding:6px 0}.rbase .rq{font-size:17px}
+.como{margin-top:10px;background:#fbf0e2;border-radius:12px;padding:10px 12px}.como .hh{margin-top:0}.como .ct{font-size:18px}
+.rcam{font-size:18px;margin:16px 0 8px}.rnota{font-size:16px;margin:8px 0 0}
 .hacer{display:flex;flex-direction:column;gap:6px;margin-top:8px}.hz{display:flex;align-items:center;gap:12px;background:var(--brand2);border-radius:12px;padding:8px 12px}.hn{font-size:28px;font-weight:800;min-width:56px;text-align:right;color:var(--brand)}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -729,25 +732,36 @@ function openInsLine(){
   <div class="row" style="margin-top:10px"><button class="btn sec" data-a="closeCustom">Quitar</button><button class="btn" style="flex:1" data-a="addInsLine">Añadir al pedido</button></div></div>`}
 
 /* ----- Cocina ----- */
-/* ----- Cocina: marcar lo hecho -----
-   Cada marca es un campo propio del pedido ("ck:" + dulce [+ ">" + básica]) cuyo valor es la cantidad que había al marcar.
-   Así dos móviles pueden marcar cosas distintas del mismo pedido a la vez (la unión es campo por campo),
-   y si cambia la cantidad la marca deja de valer sola. No toca el inventario. */
-const esEnvase=i=>i.insumo||/^(caja|termopack|jaba|bolsa|envase|empaque)/i.test(i.nombre||'');
-function tareasDe(o){const vistos={};return (o.items||[]).filter(i=>!esEnvase(i)&&num(i.cantidad)>0).map(i=>{const n=vistos[i.nombre]=(vistos[i.nombre]||0)+1,key='ck:'+i.nombre+(n>1?'#'+n:''),q=num(i.cantidad),hecho=num(o[key])===q;
-  const bs=[],ya={};(i.receta||[]).forEach(r=>{const x=byId('insumos',r.insumoId);if(!x||!x.prep||x.deleted||ya[x.id])return;ya[x.id]=1;const k=key+'>'+x.id;bs.push({k,x,cant:num(r.cantidad)*q,hecho:hecho||num(o[k])===q,propia:num(o[k])===q})});
-  return {o,i,key,q,hecho,bs}})}
-function filaTarea(t){const o=t.o,quien=esc(o.cliente||'')+(o.hora?' · '+esc(o.hora):'');
-  return `<div class="tk${t.hecho?' ok':''}"><button class="ckb" data-a="ckTog" data-id="${esc(o.id)}" data-k="${esc(t.key)}" aria-label="${t.hecho?'Desmarcar':'Marcar hecho'}">${t.hecho?'✓':''}</button><div class="tkt"><b>${fmt(t.q)} × ${esc(t.i.nombre)}</b><div class="muted">${quien}</div></div></div>
-  ${t.bs.map(b=>`<div class="tk bas${b.hecho?' ok':''}"><button class="ckb sm" data-a="ckTog" data-id="${esc(o.id)}" data-k="${esc(b.k)}" ${t.hecho?'disabled':''} aria-label="${b.hecho?'Desmarcar':'Marcar hecho'}">${b.hecho?'✓':''}</button><div class="tkt">🥣 ${esc(b.x.nombre)}<span class="muted" style="white-space:nowrap"> · ${fmt(b.cant)} ${esc(b.x.unidad||'')}</span></div></div>`).join('')}`}
-function marcasDia(ps){const T=[];ps.slice().sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99')||(a.cliente||'').localeCompare(b.cliente||'')).forEach(o=>T.push(...tareasDe(o)));
-  if(!T.length)return '';const P=T.filter(t=>!t.hecho),H=T.filter(t=>t.hecho);
-  const listos=ps.filter(o=>{const x=tareasDe(o);return x.length&&x.every(t=>t.hecho)});
-  return `<div class="avance"><b>Hechos ${H.length} de ${T.length}</b><div class="barra"><i style="width:${Math.round(100*H.length/T.length)}%"></i></div></div>
-  ${listos.map(o=>`<div class="yalisto"><span>✅ <b>${esc(o.cliente)}</b>${o.hora?' · '+esc(o.hora):''}: todo hecho</span><button class="btn sm" data-a="estado" data-id="${esc(o.id)}" data-e="listo">Marcar pedido como Listo</button></div>`).join('')}
-  ${P.length?`<div class="tks">${P.map(filaTarea).join('')}</div>`:'<div class="muted" style="margin:6px 0">Todo hecho 🎉</div>'}
-  ${H.length?`<div class="hechos"><div class="muted hh">Hecho (${H.length})</div><div class="tks">${H.map(filaTarea).join('')}</div></div>`:''}`}
-function cuentaDia(ps){let n=0,h=0;ps.forEach(o=>tareasDe(o).forEach(t=>{n++;if(t.hecho)h++}));return n?` · hechos ${h} de ${n}`:''}
+/* ----- Cocina: receta a mano (sin precios ni costos) ----- */
+let RECP=[];/* pila para volver de una preparación al dulce */
+const cantU=(x,u)=>`${fmt(x,u==='u'?2:x<10?1:0)} ${esc(u||'')}`;
+function nounDe(it){const pz=piezasDe(byId('productos',it.productoId));return pz.noun||it.nombre}
+/* suma de receta por unidad × cantidad, por insumo y en el orden de la receta */
+function sumarRec(its){const m=new Map();its.forEach(it=>(it.receta||[]).forEach(r=>{const q=num(r.cantidad)*num(it.cantidad);if(!(q>0))return;m.set(r.insumoId,(m.get(r.insumoId)||0)+q)}));return [...m]}
+/* envases y materiales (no son ingredientes): no salen en las recetas de Cocina */
+const esMaterial=x=>!x.prep&&/^(termopack|bandejas?|vas(o|ito)s?|capacillos?|retr[aá]ctil|cart[oó]n|blondas?|jabas?|empaques?|cajas?|stickers?|pozuelos?|bolsas?|envases?|etiquetas?|cintas?|lazos?|tapas?)\b/i.test((x.nombre||'').trim());
+function filasIng(L,yaPrep){return `<div class="rcl">${L.map(([id,q])=>{const x=byId('insumos',id);if(!x||esMaterial(x))return '';const pr=x.prep&&!x.deleted;
+  return `<div class="rci${pr?' pr':''}"><span class="rn">${pr?'🥣 ':''}${esc(x.nombre)}</span><b class="rq">${cantU(q,x.unidad)}</b>${pr?`<button class="btn sm sec rbt" data-a="recPrep" data-id="${esc(id)}" data-q="${q}">Ver receta de ${esc(x.nombre)} ›</button>`:''}</div>`}).join('')}</div>`}
+const comoSe=t=>t&&String(t).trim()?`<div class="como"><div class="hh">Cómo se hace</div><div class="ct">${esc(String(t).trim()).replace(/\n/g,'<br>')}</div></div>`:'';
+function bloqueBase(rec,rindeTxt){if(!(rec||[]).length)return '';return `<details class="rbase"><summary>Receta base · rinde ${rindeTxt}</summary>${filasIng(rec.map(r=>[r.insumoId,num(r.cantidad)]))}</details>`}
+function recCocina(d,k,n){const P=live('pedidos').filter(o=>o.estado==='pendiente'&&o.entrega===d);const its=[];
+  P.forEach(o=>(o.items||[]).forEach(it=>{if(it.insumo||num(it.cantidad)<=0)return;if(n!=null?it.nombre===n:((it.custom||it.deco)?it.nombre===k:nounDe(it)===k))its.push({it,o})}));
+  const normales=its.filter(x=>!x.it.mod&&!x.it.custom&&!x.it.deco),aparte=its.filter(x=>x.it.mod||x.it.custom||x.it.deco);
+  const porP={};normales.forEach(x=>{const id=x.it.productoId||('n:'+x.it.nombre);(porP[id]=porP[id]||[]).push(x)});
+  let h=`<h2 class="rtit">${esc(n!=null?n:k)}</h2><p class="muted rsub">${fdate(d)}${d===today()?' · HOY':d===addDays(today(),1)?' · MAÑANA':''}</p>`;
+  Object.entries(porP).forEach(([id,L])=>{const p=byId('productos',id),q=L.reduce((a,x)=>a+num(x.it.cantidad),0),pz=piezasDe(p),nm=p?p.nombre:L[0].it.nombre;
+    h+=`<div class="rbox"><div class="rhd"><b>${fmt(q)} × ${esc(nm)}</b>${pz.noun&&pz.n>1?`<span class="muted"> = ${fmt(q*pz.n)} ${esc(pz.noun)}</span>`:''}</div>
+    <div class="hh">Para hacer ${fmt(q)}</div>${filasIng(sumarRec(L.map(x=>x.it)))}
+    ${p?bloqueBase(p.receta,`${fmt(rinde(p))} ${rinde(p)===1?'unidad':'unidades'}`):''}${comoSe(p&&p.como)}</div>`});
+  if(aparte.length){h+=`<h3 class="rcam">Con cambios o personalizados</h3>`;
+    aparte.forEach(({it,o})=>{const p=byId('productos',it.productoId);h+=`<div class="rbox cam"><div class="rhd"><b>${esc(o.cliente||'')}${o.hora?' · '+esc(o.hora):''}</b><div>${fmt(num(it.cantidad))} × ${esc(it.nombre)}</div></div>
+      ${(it.receta||[]).length?`<div class="hh">Para hacer ${fmt(num(it.cantidad))}</div>${filasIng(sumarRec([it]))}`:'<p class="muted">Sin receta en el pedido.</p>'}${o.notas?`<p class="rnota">Nota del pedido: ${esc(o.notas)}</p>`:''}${comoSe(p&&p.como)}</div>`})}
+  if(!its.length)h+='<p class="muted">No hay nada de esto pendiente para este día.</p>';
+  return h}
+function recPrepHtml(id,q){const x=byId('insumos',id);if(!x)return '<p class="muted">No encontré esa preparación.</p>';const r=num(x.rinde)>0?num(x.rinde):1,f=q/r;
+  return `<h2 class="rtit">🥣 ${esc(x.nombre)}</h2><div class="rbox"><div class="rhd"><b>Hace falta: ${cantU(q,x.unidad)}</b><div class="muted">Una tanda rinde ${cantU(r,x.unidad)} · son ${fmt(f,2)} tanda${f===1?'':'s'}</div></div>
+  ${(x.receta||[]).length?`<div class="hh">Para hacer ${cantU(q,x.unidad)}</div>${filasIng((x.receta||[]).map(z=>[z.insumoId,num(z.cantidad)*f]))}${bloqueBase(x.receta,cantU(r,x.unidad))}`:'<p class="muted">Esta preparación no tiene receta todavía.</p>'}${comoSe(x.como)}</div>`}
+function verRec(){const top=RECP[RECP.length-1];if(!top)return closeSheet();sheet(`<div class="rec">${top()}<div class="row" style="margin-top:14px">${RECP.length>1?'<button class="btn sec" data-a="recAtras">‹ Volver</button>':''}<button class="btn sec" style="flex:1" data-a="close">Cerrar</button></div></div>`)}
 V.cocina=()=>{
   const t=today();
   const P=live('pedidos').filter(o=>o.estado==='pendiente').sort((a,b)=>(a.entrega||'').localeCompare(b.entrega||''));
@@ -761,11 +775,9 @@ V.cocina=()=>{
   Object.keys(g).sort().forEach(d=>{
     const LL=agrupar(g[d]),T=sumaPiezas(LL);
     const abierto=d===t||d===mn||Object.keys(g).sort().indexOf(d)===0,nPz=Object.values(T).reduce((a,x)=>a+x.q,0);
-    h+=`<details class="card cday${d===t?' hoy':''}" data-k="dia${d}" ${abierto?'open':''}><summary class="row between"><span><b>${fdate(d)}${d===t?' · HOY':d===mn?' · MAÑANA':''}</b><span class="muted cres">${g[d].length} pedido${g[d].length>1?'s':''}${cuentaDia(g[d])}</span></span>${d&&d<t?'<span class="tag t-bad">Atrasado</span>':''}</summary>
-    ${marcasDia(g[d])}
-    <div class="muted hh" style="margin-top:12px">Total del día por tipo de dulce</div>
-    <div class="hacer">${Object.entries(T).map(([k,g])=>{const vs=Object.entries(g.v);return `<div class="hz"><span class="hn">${fmt(g.q)}</span><span><b>${esc(k)}</b>${vs.length>1?`<div class="muted">${vs.map(([v,q])=>fmt(q)+' '+esc(v)).join(' · ')}</div>`:vs.length?` ${esc(vs[0][0])}`:''}</span></div>`}).join('')}</div>
-    <details style="margin-top:6px"><summary class="muted">Detalle por dulce</summary><table>${LL.map((x,i)=>`<tr><td>${i+1}. ${esc(x.nombre)}</td><td class="r"><b>${fmt(x.cantidad)}</b></td></tr>`).join('')}</table></details>
+    h+=`<details class="card cday${d===t?' hoy':''}" data-k="dia${d}" ${abierto?'open':''}><summary class="row between"><span><b>${fdate(d)}${d===t?' · HOY':d===mn?' · MAÑANA':''}</b><span class="muted cres">${g[d].length} pedido${g[d].length>1?'s':''} · ${Object.keys(T).length} tipo${Object.keys(T).length>1?'s':''} de dulce</span></span>${d&&d<t?'<span class="tag t-bad">Atrasado</span>':''}</summary>
+    <div class="hacer">${Object.entries(T).map(([k,g])=>{const vs=Object.entries(g.v);return `<div class="hz tap" data-a="recCoc" data-id="${d}" data-k="${esc(k)}"><span class="hn">${fmt(g.q)}</span><span><b>${esc(k)}</b>${vs.length>1?`<div class="muted">${vs.map(([v,q])=>fmt(q)+' '+esc(v)).join(' · ')}</div>`:vs.length?` ${esc(vs[0][0])}`:''}</span><span class="hzr">Receta ›</span></div>`}).join('')}</div>
+    <details style="margin-top:6px"><summary class="muted">Detalle por dulce</summary><table>${LL.map((x,i)=>`<tr class="tap" data-a="recCoc" data-id="${d}" data-n="${esc(x.nombre)}"><td>${i+1}. ${esc(x.nombre)} <span class="muted">›</span></td><td class="r"><b>${fmt(x.cantidad)}</b></td></tr>`).join('')}</table></details>
     <div class="muted" style="margin-top:6px">${g[d].map(o=>esc(o.cliente)+(o.hora?' ('+esc(o.hora)+')':'')+(o.notas?' — '+esc(o.notas):'')).join(' · ')}</div>
     <button class="btn sm sec" style="margin-top:8px" data-a="copiarCocina" data-id="${d}">Copiar para WhatsApp</button></details>`;
   });
@@ -862,11 +874,12 @@ function openPrep(id){
   <div class="grid2"><div><label>Se mide en</label><select id="r_uni">${UNI.map(u=>`<option value="${u[0]}">${u[1]}</option>`).join('')}</select></div><div><label>Una tanda rinde</label><input id="r_rin" inputmode="decimal" placeholder="Ej: 1200"></div></div>
   <p class="muted help">Si no lo has medido, elige "unidades o tandas" y pon 1. En cada dulce escribes qué parte de la tanda usa (0,25 = un cuarto).</p>
   <h3>Receta de una tanda</h3><div id="rec2"></div><button class="btn sec block" data-a="addPrepRec">+ Insumo</button>
+  <label>Cómo se hace <span class="muted">(opcional)</span></label><textarea id="r_como" rows="4" placeholder="Pasos, temperatura, tiempo… Se ve en Cocina."></textarea>
   <label>Avisarme cuando queden menos de</label><input id="r_min" inputmode="decimal" placeholder="Opcional">
   <div id="rcost" class="card" style="margin-top:10px"></div>
   ${id?`<button class="btn bad block" style="margin-top:6px" data-a="delInsumo" data-id="${id}">Eliminar preparación</button>`:''}
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="savePrep">Guardar</button></div>`);
-  setv('r_nom',D.nombre);setv('r_uni',D.unidad);setv('r_rin',D.rinde);setv('r_min',D.minimo);renderPrepRec();
+  setv('r_nom',D.nombre);setv('r_uni',D.unidad);setv('r_rin',D.rinde);setv('r_min',D.minimo);setv('r_como',D.como||'');renderPrepRec();
 }
 function renderPrepRec(){
   $('#rec2').innerHTML=D.receta.length?D.receta.map((r,i)=>{const it=byId('insumos',r.insumoId);return `<div class="line" style="grid-template-columns:1fr 78px 22px 28px"><select data-pi="${i}" data-f="insumoId"><option value="">Elegir…</option>${insOptions(r.insumoId,false,D.id)}</select><input inputmode="decimal" value="${r.cantidad}" data-pi="${i}" data-f="cantidad"><span class="muted">${it?it.unidad:''}</span><button class="x" data-a="delPrepRec" data-id="${i}">×</button></div>`}).join(''):'<p class="muted">Sin receta todavía.</p>';
@@ -976,10 +989,11 @@ function openProducto(id){
   <h3>Receta</h3><label>Esta receta rinde (unidades que vendes)</label><input id="p_rin" inputmode="decimal" placeholder="Ej: 12 magdalenas, 5 minicakes, 1 cake">
   <p class="muted help">Escribe la receta completa, tal como está en la libreta. La app la divide entre lo que rinde. Las preparaciones base (🥣) también se pueden usar aquí.</p>
   <div id="rec"></div><button class="btn sec block" data-a="addRec">+ Insumo a la receta</button>
+  <label>Cómo se hace <span class="muted">(opcional)</span></label><textarea id="p_como" rows="4" placeholder="Pasos, temperatura, tiempo de horno… Se ve en Cocina."></textarea>
   <div id="pcost" class="card" style="margin-top:10px"></div>
   ${id?`<button class="btn bad block" style="margin-top:6px" data-a="delProd" data-id="${id}">Eliminar dulce</button>`:''}
   <div class="row" style="margin-top:12px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="saveProd">Guardar</button></div>`);
-  {const z=piezasDe(D);setv('p_pz',D.nombre||D.piezas?z.n:'');setv('p_pzn',z.noun)}setv('p_nom',D.nombre);setv('p_pre',D.precio);setv('p_mon',D.moneda);setv('p_meta',num(D.meta)>0?D.meta:'');setv('p_rin',rinde(D));renderRec();
+  {const z=piezasDe(D);setv('p_pz',D.nombre||D.piezas?z.n:'');setv('p_pzn',z.noun)}setv('p_nom',D.nombre);setv('p_pre',D.precio);setv('p_mon',D.moneda);setv('p_meta',num(D.meta)>0?D.meta:'');setv('p_rin',rinde(D));setv('p_como',D.como||'');renderRec();
 }
 function renderRec(){
   if(!live('insumos').length){$('#rec').innerHTML='<p class="alert">Primero agrega insumos en la pestaña Insumos.</p>';renderPcost();return}
@@ -1177,7 +1191,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='27 dic 2026 · marcar lo hecho en Cocina';
+const APP_VER='27 dic 2026 · recetas en Cocina';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1405,8 +1419,9 @@ const A={
   rango:id=>{state.r=id;render()},
   close:closeSheet,
   newPedido:()=>openPedido(),
-  ckTog:(id,b)=>{const o=byId('pedidos',id),k=b.dataset.k;if(!o||!k)return;const base=k.split('>')[0],t=tareasDe(o).find(x=>x.key===base);if(!t)return;
-    const o2=JSON.parse(JSON.stringify(o));o2[k]=num(o[k])===t.q?0:t.q;put('pedidos',o2);render()},
+  recCoc:(d,b)=>{const k=b.dataset.k,n=b.dataset.n;RECP=[()=>recCocina(d,k??null,n??null)];verRec()},
+  recPrep:(id,b)=>{const q=num(b.dataset.q);RECP.push(()=>recPrepHtml(id,q));verRec()},
+  recAtras:()=>{RECP.pop();verRec()},
   entDia:k=>{const t=today();if(k==='hoy')setv('f_ent',t);else if(k==='man')setv('f_ent',addDays(t,1));else{pintarEnt(true);const i=$('#f_ent');if(i){i.focus();try{i.showPicker&&i.showPicker()}catch(e){}}return}pintarEnt()},
   ventaRapida:()=>openPedido(null,true),
   editPedido:id=>openPedido(id),
@@ -1472,7 +1487,7 @@ const A={
       const antes=D.updatedAt&&byId('pedidos',D.id);if(D.entrega<today()&&(!antes||antes.entrega!==D.entrega)&&!confirm(`El día de entrega (${fdate(D.entrega)}) ya pasó.\n\n¿Guardar el pedido con esa fecha?`))return}
     if(!D.items.length)return toast('Añade al menos un dulce');
     {const dup=D.items.filter(i=>i.insumo).filter(l=>D.items.some(i=>!i.insumo&&(i.receta||[]).some(r=>r.insumoId===(l.receta[0]||{}).insumoId)));
-     if(dup.length&&!confirm(`${dup.map(l=>l.nombre).join(', ')} ya va en la receta de algún dulce de este pedido. Si lo dejas también suelto, se descuenta dos veces.\n\n¿Es un envase extra de verdad? (Aceptar = dejarlo, Cancelar = revisar)`))return}D.tasa=num(val('f_tasa'))||T();if(D.rapida&&!D.updatedAt&&!num(D.cobrado))D.cobrado=r2(orderTotal(D));{const cur=D.id&&byId('pedidos',D.id);Object.keys(D).forEach(k=>{if(k.startsWith('ck:'))delete D[k]});if(cur)Object.keys(cur).forEach(k=>{if(k.startsWith('ck:'))D[k]=cur[k]})}const nuevo=!D.updatedAt,esR=!!D.rapida,D0=put('pedidos',D);closeSheet();toast(esR&&nuevo?'Venta registrada':'Pedido guardado');if(nuevo){state.v='pedidos';if(state.f==='hoy'||state.f==='cobrar')state.f='proximos'}render();if(nuevo&&!esR){if(syncOn()){syncNow(false);if(waNum(D0.tel))ofrecerConfirmar(D0)}else avisarGrupo(D0)}},
+     if(dup.length&&!confirm(`${dup.map(l=>l.nombre).join(', ')} ya va en la receta de algún dulce de este pedido. Si lo dejas también suelto, se descuenta dos veces.\n\n¿Es un envase extra de verdad? (Aceptar = dejarlo, Cancelar = revisar)`))return}D.tasa=num(val('f_tasa'))||T();if(D.rapida&&!D.updatedAt&&!num(D.cobrado))D.cobrado=r2(orderTotal(D));const nuevo=!D.updatedAt,esR=!!D.rapida,D0=put('pedidos',D);closeSheet();toast(esR&&nuevo?'Venta registrada':'Pedido guardado');if(nuevo){state.v='pedidos';if(state.f==='hoy'||state.f==='cobrar')state.f='proximos'}render();if(nuevo&&!esR){if(syncOn()){syncNow(false);if(waNum(D0.tel))ofrecerConfirmar(D0)}else avisarGrupo(D0)}},
   cancelPedido:id=>{if(!confirm('¿Cancelar este pedido? No contará en ventas ni gastará insumos.'))return;const o=byId('pedidos',id);o.estado='cancelado';put('pedidos',o);closeSheet();render()},
   delPedido:id=>{if(!confirm('¿Eliminar este pedido para siempre?'))return;remove('pedidos',id);closeSheet();render()},
   estado:(id,b)=>{const o=byId('pedidos',id);o.estado=b.dataset.e;put('pedidos',o);if(b.closest('#sheet'))closeSheet();render();toast(ESTADOS[o.estado][0])},
@@ -1508,7 +1523,7 @@ const A={
   editPrep:id=>openPrep(id),
   addPrepRec:()=>{D.receta.push({insumoId:'',cantidad:''});renderPrepRec()},
   delPrepRec:i=>{D.receta.splice(+i,1);renderPrepRec()},
-  savePrep:()=>{D.nombre=val('r_nom').trim();if(!D.nombre)return toast('Falta el nombre');D.unidad=val('r_uni');D.rinde=num(val('r_rin'));D.minimo=num(val('r_min'));D.prep=true;D.receta=D.receta.filter(r=>r.insumoId&&num(r.cantidad)>0).map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)}));put('insumos',D);closeSheet();render()},
+  savePrep:()=>{D.nombre=val('r_nom').trim();if(!D.nombre)return toast('Falta el nombre');{const c=val('r_como').trim();if(c)D.como=c;else delete D.como}D.unidad=val('r_uni');D.rinde=num(val('r_rin'));D.minimo=num(val('r_min'));D.prep=true;D.receta=D.receta.filter(r=>r.insumoId&&num(r.cantidad)>0).map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)}));put('insumos',D);closeSheet();render()},
   tanda:id=>openTanda(id),
   saveTanda:id=>{const p=byId('insumos',id),t=num(val('t_can'));if(t<=0)return toast('Pon cuántas tandas');put('producciones',{fecha:val('t_fec')||today(),prepId:id,tandas:t,rinde:num(p.rinde),receta:p.receta.map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)}))});closeSheet();toast('Tanda registrada');render()},
   newCompra:openCompra,
@@ -1540,7 +1555,7 @@ const A={
   editProd:id=>openProducto(id),
   addRec:()=>{D.receta.push({insumoId:'',cantidad:''});renderRec()},
   delRec:i=>{D.receta.splice(+i,1);renderRec();recCambio()},
-  saveProd:()=>{D.nombre=val('p_nom').trim();if(!D.nombre)return toast('Falta el nombre');D.piezas=num(val('p_pz'))>0?num(val('p_pz')):1;D.pieza=val('p_pzn').trim();D.precio=num(val('p_pre'));D.moneda=val('p_mon');{const m=num(val('p_meta'));if(m>0&&m<95)D.meta=m;else delete D.meta}D.rinde=num(val('p_rin'))>0?num(val('p_rin')):1;D.receta=D.receta.filter(r=>r.insumoId&&num(r.cantidad)>0).map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)}));put('productos',D);closeSheet();render()},
+  saveProd:()=>{D.nombre=val('p_nom').trim();if(!D.nombre)return toast('Falta el nombre');{const c=val('p_como').trim();if(c)D.como=c;else delete D.como}D.piezas=num(val('p_pz'))>0?num(val('p_pz')):1;D.pieza=val('p_pzn').trim();D.precio=num(val('p_pre'));D.moneda=val('p_mon');{const m=num(val('p_meta'));if(m>0&&m<95)D.meta=m;else delete D.meta}D.rinde=num(val('p_rin'))>0?num(val('p_rin')):1;D.receta=D.receta.filter(r=>r.insumoId&&num(r.cantidad)>0).map(r=>({insumoId:r.insumoId,cantidad:num(r.cantidad)}));put('productos',D);closeSheet();render()},
   delProd:id=>{if(!confirm('¿Eliminar este dulce del catálogo? Los pedidos viejos no cambian.'))return;remove('productos',id);closeSheet();render()},
   saveTasa:()=>{const t=num(val('s_tasa'));if(t<=0)return toast('Escribe una tasa válida');cfgSet({tasa:t});render();toast('Tasa guardada')},
   saveDev:()=>{DB.deviceName=val('s_dev').trim();save();toast('Nombre guardado')},
