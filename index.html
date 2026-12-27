@@ -51,6 +51,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid #c98a62;border-color:t
 .cprod{display:flex;align-items:center;gap:10px}.cprod .pn{flex:1;min-width:0}.cprod .pn b{display:block}
 .pct{flex:none;min-width:52px;text-align:center;padding:6px 10px;border-radius:999px;font-weight:800;font-size:15px}
 .pct.hi{background:#dcefd9;color:#2f6b2a}.pct.mid{background:#f8e6bf;color:#8a5a00}.pct.lo{background:#f6d6cf;color:#a3341f}
+.avance{margin:4px 0 10px}.avance b{font-size:16px}.barra{height:10px;border-radius:99px;background:var(--brand2);overflow:hidden;margin-top:6px}.barra i{display:block;height:100%;background:var(--ok,#2e7d32);border-radius:99px}
+.tks{display:flex;flex-direction:column}.tk{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.tk.bas{border-top:0;padding:0 0 6px 22px;gap:10px}.tkt{min-width:0;overflow-wrap:anywhere;font-size:16px;line-height:1.3}.tk.bas .tkt{font-size:15px}
+.ckb{flex:0 0 auto;width:52px;height:52px;border-radius:14px;border:2.5px solid #b98a6a;background:#fff;font:900 28px/1 system-ui,sans-serif;color:#fff;display:flex;align-items:center;justify-content:center;padding:0}.ckb.sm{width:44px;height:44px;border-radius:12px;font-size:24px}
+.tk.ok .ckb{background:var(--ok,#2e7d32);border-color:var(--ok,#2e7d32)}.ckb:disabled{opacity:.8}
+.hechos{margin-top:10px;opacity:.55}.hechos .tkt b{text-decoration:line-through}.hh{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.yalisto{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#e8f3e5;border-radius:12px;padding:10px 12px;margin-bottom:8px}.yalisto span{min-width:0;overflow-wrap:anywhere}
 .hacer{display:flex;flex-direction:column;gap:6px;margin-top:8px}.hz{display:flex;align-items:center;gap:12px;background:var(--brand2);border-radius:12px;padding:8px 12px}.hn{font-size:28px;font-weight:800;min-width:56px;text-align:right;color:var(--brand)}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -723,6 +729,25 @@ function openInsLine(){
   <div class="row" style="margin-top:10px"><button class="btn sec" data-a="closeCustom">Quitar</button><button class="btn" style="flex:1" data-a="addInsLine">Añadir al pedido</button></div></div>`}
 
 /* ----- Cocina ----- */
+/* ----- Cocina: marcar lo hecho -----
+   Cada marca es un campo propio del pedido ("ck:" + dulce [+ ">" + básica]) cuyo valor es la cantidad que había al marcar.
+   Así dos móviles pueden marcar cosas distintas del mismo pedido a la vez (la unión es campo por campo),
+   y si cambia la cantidad la marca deja de valer sola. No toca el inventario. */
+const esEnvase=i=>i.insumo||/^(caja|termopack|jaba|bolsa|envase|empaque)/i.test(i.nombre||'');
+function tareasDe(o){const vistos={};return (o.items||[]).filter(i=>!esEnvase(i)&&num(i.cantidad)>0).map(i=>{const n=vistos[i.nombre]=(vistos[i.nombre]||0)+1,key='ck:'+i.nombre+(n>1?'#'+n:''),q=num(i.cantidad),hecho=num(o[key])===q;
+  const bs=[],ya={};(i.receta||[]).forEach(r=>{const x=byId('insumos',r.insumoId);if(!x||!x.prep||x.deleted||ya[x.id])return;ya[x.id]=1;const k=key+'>'+x.id;bs.push({k,x,cant:num(r.cantidad)*q,hecho:hecho||num(o[k])===q,propia:num(o[k])===q})});
+  return {o,i,key,q,hecho,bs}})}
+function filaTarea(t){const o=t.o,quien=esc(o.cliente||'')+(o.hora?' · '+esc(o.hora):'');
+  return `<div class="tk${t.hecho?' ok':''}"><button class="ckb" data-a="ckTog" data-id="${esc(o.id)}" data-k="${esc(t.key)}" aria-label="${t.hecho?'Desmarcar':'Marcar hecho'}">${t.hecho?'✓':''}</button><div class="tkt"><b>${fmt(t.q)} × ${esc(t.i.nombre)}</b><div class="muted">${quien}</div></div></div>
+  ${t.bs.map(b=>`<div class="tk bas${b.hecho?' ok':''}"><button class="ckb sm" data-a="ckTog" data-id="${esc(o.id)}" data-k="${esc(b.k)}" ${t.hecho?'disabled':''} aria-label="${b.hecho?'Desmarcar':'Marcar hecho'}">${b.hecho?'✓':''}</button><div class="tkt">🥣 ${esc(b.x.nombre)}<span class="muted" style="white-space:nowrap"> · ${fmt(b.cant)} ${esc(b.x.unidad||'')}</span></div></div>`).join('')}`}
+function marcasDia(ps){const T=[];ps.slice().sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99')||(a.cliente||'').localeCompare(b.cliente||'')).forEach(o=>T.push(...tareasDe(o)));
+  if(!T.length)return '';const P=T.filter(t=>!t.hecho),H=T.filter(t=>t.hecho);
+  const listos=ps.filter(o=>{const x=tareasDe(o);return x.length&&x.every(t=>t.hecho)});
+  return `<div class="avance"><b>Hechos ${H.length} de ${T.length}</b><div class="barra"><i style="width:${Math.round(100*H.length/T.length)}%"></i></div></div>
+  ${listos.map(o=>`<div class="yalisto"><span>✅ <b>${esc(o.cliente)}</b>${o.hora?' · '+esc(o.hora):''}: todo hecho</span><button class="btn sm" data-a="estado" data-id="${esc(o.id)}" data-e="listo">Marcar pedido como Listo</button></div>`).join('')}
+  ${P.length?`<div class="tks">${P.map(filaTarea).join('')}</div>`:'<div class="muted" style="margin:6px 0">Todo hecho 🎉</div>'}
+  ${H.length?`<div class="hechos"><div class="muted hh">Hecho (${H.length})</div><div class="tks">${H.map(filaTarea).join('')}</div></div>`:''}`}
+function cuentaDia(ps){let n=0,h=0;ps.forEach(o=>tareasDe(o).forEach(t=>{n++;if(t.hecho)h++}));return n?` · hechos ${h} de ${n}`:''}
 V.cocina=()=>{
   const t=today();
   const P=live('pedidos').filter(o=>o.estado==='pendiente').sort((a,b)=>(a.entrega||'').localeCompare(b.entrega||''));
@@ -736,7 +761,9 @@ V.cocina=()=>{
   Object.keys(g).sort().forEach(d=>{
     const LL=agrupar(g[d]),T=sumaPiezas(LL);
     const abierto=d===t||d===mn||Object.keys(g).sort().indexOf(d)===0,nPz=Object.values(T).reduce((a,x)=>a+x.q,0);
-    h+=`<details class="card cday${d===t?' hoy':''}" data-k="dia${d}" ${abierto?'open':''}><summary class="row between"><span><b>${fdate(d)}${d===t?' · HOY':d===mn?' · MAÑANA':''}</b><span class="muted cres">${g[d].length} pedido${g[d].length>1?'s':''} · ${Object.keys(T).length} tipo${Object.keys(T).length>1?'s':''} de dulce</span></span>${d&&d<t?'<span class="tag t-bad">Atrasado</span>':''}</summary>
+    h+=`<details class="card cday${d===t?' hoy':''}" data-k="dia${d}" ${abierto?'open':''}><summary class="row between"><span><b>${fdate(d)}${d===t?' · HOY':d===mn?' · MAÑANA':''}</b><span class="muted cres">${g[d].length} pedido${g[d].length>1?'s':''}${cuentaDia(g[d])}</span></span>${d&&d<t?'<span class="tag t-bad">Atrasado</span>':''}</summary>
+    ${marcasDia(g[d])}
+    <div class="muted hh" style="margin-top:12px">Total del día por tipo de dulce</div>
     <div class="hacer">${Object.entries(T).map(([k,g])=>{const vs=Object.entries(g.v);return `<div class="hz"><span class="hn">${fmt(g.q)}</span><span><b>${esc(k)}</b>${vs.length>1?`<div class="muted">${vs.map(([v,q])=>fmt(q)+' '+esc(v)).join(' · ')}</div>`:vs.length?` ${esc(vs[0][0])}`:''}</span></div>`}).join('')}</div>
     <details style="margin-top:6px"><summary class="muted">Detalle por dulce</summary><table>${LL.map((x,i)=>`<tr><td>${i+1}. ${esc(x.nombre)}</td><td class="r"><b>${fmt(x.cantidad)}</b></td></tr>`).join('')}</table></details>
     <div class="muted" style="margin-top:6px">${g[d].map(o=>esc(o.cliente)+(o.hora?' ('+esc(o.hora)+')':'')+(o.notas?' — '+esc(o.notas):'')).join(' · ')}</div>
@@ -1150,7 +1177,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='27 dic 2026 · día de entrega y dulces más claros';
+const APP_VER='27 dic 2026 · marcar lo hecho en Cocina';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1378,6 +1405,8 @@ const A={
   rango:id=>{state.r=id;render()},
   close:closeSheet,
   newPedido:()=>openPedido(),
+  ckTog:(id,b)=>{const o=byId('pedidos',id),k=b.dataset.k;if(!o||!k)return;const base=k.split('>')[0],t=tareasDe(o).find(x=>x.key===base);if(!t)return;
+    const o2=JSON.parse(JSON.stringify(o));o2[k]=num(o[k])===t.q?0:t.q;put('pedidos',o2);render()},
   entDia:k=>{const t=today();if(k==='hoy')setv('f_ent',t);else if(k==='man')setv('f_ent',addDays(t,1));else{pintarEnt(true);const i=$('#f_ent');if(i){i.focus();try{i.showPicker&&i.showPicker()}catch(e){}}return}pintarEnt()},
   ventaRapida:()=>openPedido(null,true),
   editPedido:id=>openPedido(id),
@@ -1443,7 +1472,7 @@ const A={
       const antes=D.updatedAt&&byId('pedidos',D.id);if(D.entrega<today()&&(!antes||antes.entrega!==D.entrega)&&!confirm(`El día de entrega (${fdate(D.entrega)}) ya pasó.\n\n¿Guardar el pedido con esa fecha?`))return}
     if(!D.items.length)return toast('Añade al menos un dulce');
     {const dup=D.items.filter(i=>i.insumo).filter(l=>D.items.some(i=>!i.insumo&&(i.receta||[]).some(r=>r.insumoId===(l.receta[0]||{}).insumoId)));
-     if(dup.length&&!confirm(`${dup.map(l=>l.nombre).join(', ')} ya va en la receta de algún dulce de este pedido. Si lo dejas también suelto, se descuenta dos veces.\n\n¿Es un envase extra de verdad? (Aceptar = dejarlo, Cancelar = revisar)`))return}D.tasa=num(val('f_tasa'))||T();if(D.rapida&&!D.updatedAt&&!num(D.cobrado))D.cobrado=r2(orderTotal(D));const nuevo=!D.updatedAt,esR=!!D.rapida,D0=put('pedidos',D);closeSheet();toast(esR&&nuevo?'Venta registrada':'Pedido guardado');if(nuevo){state.v='pedidos';if(state.f==='hoy'||state.f==='cobrar')state.f='proximos'}render();if(nuevo&&!esR){if(syncOn()){syncNow(false);if(waNum(D0.tel))ofrecerConfirmar(D0)}else avisarGrupo(D0)}},
+     if(dup.length&&!confirm(`${dup.map(l=>l.nombre).join(', ')} ya va en la receta de algún dulce de este pedido. Si lo dejas también suelto, se descuenta dos veces.\n\n¿Es un envase extra de verdad? (Aceptar = dejarlo, Cancelar = revisar)`))return}D.tasa=num(val('f_tasa'))||T();if(D.rapida&&!D.updatedAt&&!num(D.cobrado))D.cobrado=r2(orderTotal(D));{const cur=D.id&&byId('pedidos',D.id);Object.keys(D).forEach(k=>{if(k.startsWith('ck:'))delete D[k]});if(cur)Object.keys(cur).forEach(k=>{if(k.startsWith('ck:'))D[k]=cur[k]})}const nuevo=!D.updatedAt,esR=!!D.rapida,D0=put('pedidos',D);closeSheet();toast(esR&&nuevo?'Venta registrada':'Pedido guardado');if(nuevo){state.v='pedidos';if(state.f==='hoy'||state.f==='cobrar')state.f='proximos'}render();if(nuevo&&!esR){if(syncOn()){syncNow(false);if(waNum(D0.tel))ofrecerConfirmar(D0)}else avisarGrupo(D0)}},
   cancelPedido:id=>{if(!confirm('¿Cancelar este pedido? No contará en ventas ni gastará insumos.'))return;const o=byId('pedidos',id);o.estado='cancelado';put('pedidos',o);closeSheet();render()},
   delPedido:id=>{if(!confirm('¿Eliminar este pedido para siempre?'))return;remove('pedidos',id);closeSheet();render()},
   estado:(id,b)=>{const o=byId('pedidos',id);o.estado=b.dataset.e;put('pedidos',o);if(b.closest('#sheet'))closeSheet();render();toast(ESTADOS[o.estado][0])},
