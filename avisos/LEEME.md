@@ -11,6 +11,8 @@ Rama `avisos-de-pedidos`. Aprobado por Kamila con capturas el 28 dic 2026; falta
 ## Teléfono de la casa
 El bot y los avisos corren juntos en una sola pantalla de Pydroid con `avisos/arrancar.py`: pide el código `dg1:` si falta, pone los avisos en un hilo aparte y ejecuta `dulcegustito_bot.py` tal cual (sin cambiarlo). Los tres archivos van en la misma carpeta que el bot y su `config.json`.
 
+Con `arrancar.py`, los avisos leen `datos.json` del bot (que el bot baja del canal cada 30 s) y no consultan a Telegram; así no compiten con el bot por el límite de Telegram (el 28 dic, leyendo el canal por su cuenta, daba "Too Many Requests"). Sin `datos.json`, leen el canal como antes.
+
 ## Móviles
 Pixel de Kamila (solo punto en el icono), Samsung A54 (punto o número), iPhone de la mamá (número; necesita iOS 16.4+ y la app agregada a la pantalla de inicio desde Safari).
 

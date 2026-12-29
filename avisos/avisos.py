@@ -3,7 +3,10 @@
 """Avisos de pedidos de Dulce Gustito.
 Corre en el teléfono de la casa, aparte del bot. Mira el canal de datos y, cuando alguien guarda,
 cambia o cancela un pedido, manda una notificación a los demás móviles.
-Uso:  python avisos.py      (la primera vez pide el código dg1:... de la sincronización)
+Uso:  python arrancar.py   (bot y avisos juntos; recomendado)
+      python avisos.py      (solo los avisos; la primera vez pide el código dg1:... de la sincronización)
+Si encuentra datos.json del bot en la misma carpeta, lee los pedidos de ahí (el bot ya los baja del canal
+cada 30 s) y no hace ninguna consulta a Telegram: así no compite con el bot ni provoca "Too Many Requests".
 No hay que instalar nada más que Python."""
 import base64, datetime, hashlib, hmac, json, os, re, secrets, sys, time, urllib.error, urllib.request, zlib
 
@@ -149,6 +152,7 @@ def leer(cfg, pm):
         t = TROZOS.get(i)
         if t is None:
             t = tg(cfg, 'editMessageReplyMarkup', {'chat_id': cfg[1], 'message_id': i, 'reply_markup': {'inline_keyboard': [[{'text': '·', 'callback_data': 'v' + secrets.token_hex(4)}]]}})['text']
+            TROZOS[i] = t  # se guarda enseguida: si Telegram corta a mitad, al reintentar no se vuelve a leer desde el principio
         usados[i] = t
         x = t[2:] if t.startswith('j:') else zlib.decompress(base64.b64decode(t[2:]), -15).decode()
         for l in x.split('\n'):
@@ -199,26 +203,40 @@ def guardar(est):
     with open(F_EST + '.tmp', 'w', encoding='utf-8') as f: json.dump(est, f, ensure_ascii=False)
     os.replace(F_EST + '.tmp', F_EST)
 
+def datos_bot():
+    """datos.json que guarda el bot (en su carpeta o, si no se podía escribir ahí, en la carpeta personal)"""
+    L = [x for x in (os.path.join(AQUI, 'datos.json'), os.path.join(os.path.expanduser('~'), 'datos.json')) if os.path.isfile(x)]
+    return max(L, key=os.path.getmtime) if L else None
+
 def revisar(cfg, est):
+    loc = datos_bot()
+    if loc:
+        mt = os.path.getmtime(loc)
+        if mt == est.get('mt'): return
+        with open(loc, encoding='utf-8') as f: d = json.load(f)
+        d = {'config': d.get('config') or {}, 'pedidos': d.get('pedidos') or []}
+        procesar(d, est); est['mt'] = mt; guardar(est); return
     pm = tg(cfg, 'getChat', {'chat_id': cfg[1]}).get('pinned_message') or {}
     if (pm.get('text') or '').startswith('DG2') and pm['message_id'] != est.get('ix'):
-        d = leer(cfg, pm); primera = 'ped' not in est; ped = est.setdefault('ped', {})
-        est['mov'] = {k[5:]: v for k, v in d['config'].items() if k.startswith('push_') and v}
-        def cola(dat, menos=None):
-            for m in est['mov']:
-                if m != menos: est.setdefault('cola', []).append([m, dat, time.time()])
-        for o in d['pedidos']:
-            v = None if primera else aviso(o, ped.get(o['id']))
-            if v: log('%s · %s' % (v[0], v[1].replace('\n', ' · '))); cola({'t': v[0], 'b': v[1], 's': v[2], 'g': o['id']}, o.get('pdev'))
-            ped[o['id']] = ficha(o)
-        pr = d['config'].get('pushPrueba') or {}
-        if pr.get('id') != est.get('prueba'):
-            est['prueba'] = pr.get('id')
-            if pr.get('t', 0) / 1000 > time.time() - 900:
-                log('Prueba pedida por ' + (pr.get('n') or '?'))
-                cola({'t': 'Los avisos funcionan 🎉', 'b': 'Prueba enviada por %s a las %s' % (pr.get('n') or 'un móvil', time.strftime('%H:%M:%S', time.localtime(pr['t'] / 1000))), 's': 0, 'g': 'prueba'})
-        est['ix'] = pm['message_id']; guardar(est)
-        if primera: log('Listo. %d pedidos leídos y %d móviles con avisos.' % (len(ped), len(est['mov'])))
+        procesar(leer(cfg, pm), est); est['ix'] = pm['message_id']; guardar(est)
+
+def procesar(d, est):
+    primera = 'ped' not in est; ped = est.setdefault('ped', {})
+    est['mov'] = {k[5:]: v for k, v in d['config'].items() if k.startswith('push_') and v}
+    def cola(dat, menos=None):
+        for m in est['mov']:
+            if m != menos: est.setdefault('cola', []).append([m, dat, time.time()])
+    for o in d['pedidos']:
+        v = None if primera else aviso(o, ped.get(o['id']))
+        if v: log('%s · %s' % (v[0], v[1].replace('\n', ' · '))); cola({'t': v[0], 'b': v[1], 's': v[2], 'g': o['id']}, o.get('pdev'))
+        ped[o['id']] = ficha(o)
+    pr = d['config'].get('pushPrueba') or {}
+    if pr.get('id') != est.get('prueba'):
+        est['prueba'] = pr.get('id')
+        if pr.get('t', 0) / 1000 > time.time() - 900:
+            log('Prueba pedida por ' + (pr.get('n') or '?'))
+            cola({'t': 'Los avisos funcionan 🎉', 'b': 'Prueba enviada por %s a las %s' % (pr.get('n') or 'un móvil', time.strftime('%H:%M:%S', time.localtime(pr['t'] / 1000))), 's': 0, 'g': 'prueba'})
+    if primera: log('Listo. %d pedidos leídos y %d móviles con avisos.' % (len(ped), len(est['mov'])))
 
 def enviar(est):
     quedan = []; red = None
@@ -234,12 +252,16 @@ def enviar(est):
 def main():
     try: t = open(F_CFG, encoding='utf-8').read().strip()
     except FileNotFoundError: t = ''
+    if datos_bot() and not re.match(r'^dg1:\d+:[\w-]+:-?\d+$', t):
+        t = 'dg1:0:local:0'  # con los datos del bot no hace falta el código
     while not re.match(r'^dg1:\d+:[\w-]+:-?\d+$', t):
         t = input('Pega el código de sincronización (empieza por dg1:) y pulsa Enter:\n').strip()
-    with open(F_CFG, 'w', encoding='utf-8') as f: f.write(t)
-    try: os.chmod(F_CFG, 0o600)
-    except OSError: pass
+    if t != 'dg1:0:local:0':
+        with open(F_CFG, 'w', encoding='utf-8') as f: f.write(t)
+        try: os.chmod(F_CFG, 0o600)
+        except OSError: pass
     x = t.split(':'); cfg = (x[1] + ':' + x[2], x[3])
+    if datos_bot(): log('Leo los pedidos de los datos del bot (%s), sin consultar a Telegram.' % datos_bot())
     try: est = json.load(open(F_EST, encoding='utf-8'))
     except (FileNotFoundError, ValueError): est = {}
     log('Avisos de Dulce Gustito en marcha. Deja esta ventana abierta.')
@@ -251,7 +273,11 @@ def main():
             except Exception as e:
                 ok = False; t = str(e) or type(e).__name__; espera = max(espera, getattr(e, 'espera', 0) or 15)
                 t = t.replace(cfg[0], '***')
-                if t != fallo: log('Sin conexión o con error, lo reintento: ' + t); fallo = t
+                if t != fallo:
+                    if getattr(e, 'espera', 0): log('Telegram pide esperar %s s, luego sigo.' % e.espera)
+                    elif isinstance(e, ValueError): log('Los datos del bot se estaban guardando, lo leo otra vez.')
+                    else: log('Sin conexión o con error, lo reintento: ' + t)
+                    fallo = t
         if ok and espera == CADA and fallo: log('Conexión recuperada.'); fallo = ''
         time.sleep(espera)
 

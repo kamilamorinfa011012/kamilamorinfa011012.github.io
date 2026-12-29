@@ -16,15 +16,17 @@ try:
 except ImportError:
     sys.exit('No encuentro avisos.py en esta carpeta:\n%s' % AQUI)
 
-# El código se pide aquí, antes de arrancar el bot, para que no se mezcle con lo que escribe el bot.
+# Con datos.json del bot no hace falta el código: los avisos leen lo que el bot ya bajó del canal.
+# Si aún no existe (primera vez del bot), se pide aquí, antes de arrancar el bot, para que no se mezcle con lo que escribe.
 try:
     codigo = open(avisos.F_CFG, encoding='utf-8').read().strip()
 except FileNotFoundError:
     codigo = ''
-while not re.match(r'^dg1:\d+:[\w-]+:-?\d+$', codigo):
+while not avisos.datos_bot() and not re.match(r'^dg1:\d+:[\w-]+:-?\d+$', codigo):
     codigo = input('Avisos: pega el código de sincronización (empieza por dg1:) y pulsa Enter:\n').strip()
-with open(avisos.F_CFG, 'w', encoding='utf-8') as f:
-    f.write(codigo)
+if re.match(r'^dg1:\d+:[\w-]+:-?\d+$', codigo):
+    with open(avisos.F_CFG, 'w', encoding='utf-8') as f:
+        f.write(codigo)
 
 
 def correr_avisos():
