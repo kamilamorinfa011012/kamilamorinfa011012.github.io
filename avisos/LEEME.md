@@ -8,6 +8,9 @@ Rama `avisos-de-pedidos`. Aprobado por Kamila con capturas el 28 dic 2026; falta
 - Cada móvil guarda su suscripción y su propia clave VAPID en `DB.config.push_<móvil>`, que viaja por la sincronización.
 - Avisa de: pedido nuevo, cambio de fecha, hora o dulces, cancelación, eliminación y reactivación. No avisa de cobros ni a quien hizo el cambio (`pdev`).
 
+## Teléfono de la casa
+El bot y los avisos corren juntos en una sola pantalla de Pydroid con `avisos/arrancar.py`: pide el código `dg1:` si falta, pone los avisos en un hilo aparte y ejecuta `dulcegustito_bot.py` tal cual (sin cambiarlo). Los tres archivos van en la misma carpeta que el bot y su `config.json`.
+
 ## Móviles
 Pixel de Kamila (solo punto en el icono), Samsung A54 (punto o número), iPhone de la mamá (número; necesita iOS 16.4+ y la app agregada a la pantalla de inicio desde Safari).
 
@@ -20,5 +23,5 @@ Sin probar: entrega real de Google y Apple en Cuba.
 
 ## Falta
 1. Unir la rama y publicar.
-2. Saber con qué aplicación corre el bot en el teléfono de la casa y poner `avisos.py` ahí, sin tocar el bot.
+2. Poner `avisos.py` y `arrancar.py` en la carpeta del bot (Pydroid, S23) y arrancar con `arrancar.py`.
 3. Activar avisos en los tres móviles y usar "Enviar una prueba" con el teléfono bloqueado.
