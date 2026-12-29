@@ -1,5 +1,5 @@
 // Sube el número en cada versión: así el teléfono sabe que hay una nueva.
-const C='az-beauty-salon-v2',F=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const C='az-beauty-salon-v3',F=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'}))))));
 // La versión nueva espera hasta que se toca "Actualizar".
 self.addEventListener('message',e=>{if(e.data==='actualizar')self.skipWaiting()});

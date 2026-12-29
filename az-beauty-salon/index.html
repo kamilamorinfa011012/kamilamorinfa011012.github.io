@@ -74,8 +74,12 @@ main{background:#fdf5f7;padding:16px 14px;min-height:50dvh}#sheet,.sh{background
 .nail{width:60px;font-size:var(--t4);line-height:1}.slot{grid-template-columns:60px minmax(0,1fr) auto;gap:12px}.row{grid-template-columns:minmax(0,1fr) auto}
 .mes,.split,.split span{font-size:var(--t3);font-weight:700}.split{flex-wrap:wrap;gap:2px 16px}.top h1{font-size:var(--t1)}.gain{overflow-wrap:anywhere}
 textarea{font:inherit;font-size:var(--t4);width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px;color:var(--ink);resize:vertical}.pie{position:sticky;bottom:0;padding:4px 0 8px;background:#fdf5f7}.btn[disabled]{opacity:1;background:#e9c4cf;color:var(--ink)}
+.wk .mescal{width:auto;height:44px;display:flex;align-items:center;gap:8px;font-size:var(--t5);font-weight:600;color:var(--ink);background:var(--blush);border-radius:99px;padding:0 14px;text-align:center}.mescal svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--deep);stroke-width:1.7;stroke-linecap:round}
+.wk button[disabled]{opacity:.3}.wk h3{margin:0!important}.week .days{margin-top:6px}.cab span{text-align:center;font-size:var(--t5);color:var(--soft);padding:4px 0}#sheet .day{padding:5px 0 8px}#sheet .day .hand{margin-top:5px}.day[disabled]{opacity:.4}#sheet .day[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--deep)}
+.tip.no{background:#fff;border:1.5px solid var(--deep)}.tip.no h3{color:var(--deep)}
+.shut b{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--deep);text-decoration-thickness:2px}.shut .hand{opacity:.45}.shut .n{opacity:1}
 .demo{margin:6px 0 10px}#sheet>.sub{margin:0 2px 12px}#app{background:#fdf5f7}.wk span{text-align:center}.btn{line-height:1.25}.chip,.pill{line-height:1.25}
-@media(max-width:350px){.slot{gap:9px}.lvl{gap:0}.gain{font-size:44px}}
+@media(max-width:350px){.day .n{width:8px}.hand{gap:2px}.slot{gap:9px}.lvl{gap:0}.gain{font-size:44px}}
 </style></head><body>
 <div id="app"><div id="view"></div>
 <nav aria-label="Secciones">
@@ -108,7 +112,7 @@ function seed(){
  A(-7,0,2,{molde:1});A(-7,2,6,{soft:10});A(-6,1,8,{molde:1,pedi:1});A(-5,0,4,{molde:1,dis:3});A(-5,3,7,{pedi:1});A(-4,1,1,{molde:1,dis:2});
  A(0,0,4,{molde:1,pedi:1});A(0,1,6,{molde:1,dis:2});A(0,3,8,{soft:10});A(1,0,2,{molde:1,dis:1});A(1,1,1,{molde:1,sacar:1,lam:1,henna:1});A(1,2,7,{molde:1});A(1,3,5,{soft:10,dis:3});
  A(2,0,6,{molde:1,pedi:1});A(2,1,3,{molde:1,dis:2});A(2,3,4,{pedi:1});A(3,1,8,{molde:1});A(3,2,7,{molde:1,sacar:1});A(7,1,2,{molde:1});
- return{v:1,tasa:500,tasaE:550,sv:P0,bk:hoy,cs,ap,shut:['2027-01-01'],
+ return{v:1,tasa:500,tasaE:550,sv:P0,bk:hoy,cs,ap,shut:['2027-01-01'],mot:{'2027-01-01':'Feriado'},an:{},
  ga:[{d:add(base,-6),n:'Base rubber y limas',k:'Materiales',usd:14},{d:add(base,0),n:'Moldes',k:'Materiales',usd:5},{d:add(base,-7),n:'Licencia',k:'Licencia e impuestos',usd:8}],
  mt:MAT.map((m,i)=>({n:m[0],h:m[1],l:{2:1,5:0,7:1,11:1}[i]??2}))}}
 let S={};
@@ -118,27 +122,32 @@ function tot(sv){let t=0;for(const k in sv)t+=lin(k,sv[k]);
  if(sv.soft&&sv.molde)t-=Math.max(0,lin('molde',1)+lin('soft',sv.soft)-S.sv.full);
  if(sv.sacar&&sv.lam&&sv.henna)t-=Math.max(0,S.sv.sacar+S.sv.lam+S.sv.henna-S.sv.combo);return t}
 const MSG={semana:'Hola, {nombre}. Te escribo de AZ Beauty Salon. Esta semana tienes tu cita el {fecha} a las {hora}. ¡Te espero!',cita:'Hola, {nombre}. Te escribo de AZ Beauty Salon. Te recuerdo tu cita del {fecha} a las {hora}. ¡Te espero!',cambio:'Hola, {nombre}. Te escribo de AZ Beauty Salon. Se liberó un turno y tu cita puede pasar al {fecha} a las {hora}. ¿Te viene bien?'};
-const VER=/*VER*/'2';
+const VER=/*VER*/'3';
 const KEY=DEMO?'az-demo-2':'az-beauty-salon-1';
-const vacia=()=>({v:1,tasa:0,tasaE:0,sv:P0,cs:[],ap:[],shut:[],ga:[],mt:MAT.map(n=>({n:n[0],h:n[1],l:2})),bk:null,msg:{...MSG}});
+const vacia=()=>({v:1,tasa:0,tasaE:0,sv:P0,cs:[],ap:[],shut:[],ga:[],mt:MAT.map(n=>({n:n[0],h:n[1],l:2})),bk:null,mot:{},an:{},msg:{...MSG}});
 let falla=false;try{S=JSON.parse(localStorage[KEY])}catch{S={sv:P0};S=DEMO?seed():vacia()}
 const poner=x=>{S={...vacia(),...x,sv:{...P0,...x.sv},msg:{...MSG,...x.msg}}};poner(S);
 const save=()=>{try{localStorage[KEY]=JSON.stringify(S);falla=false}catch{falla=true}};
-const C=id=>S.cs.find(c=>c.id==id),at=(d,t)=>S.ap.find(a=>a.d===d&&a.t==t),open=(d,t)=>wd(d)%6&&!S.shut.includes(d)&&!at(d,t)&&!past(d,t);
+// Día cancelado: motivo en texto (puede ir vacío) o falso si está abierto.
+const cerr=d=>d.slice(5)in S.an||S.shut.includes(d),motivo=d=>S.an[d.slice(5)]??S.mot[d]??'',cada1=d=>d.slice(5)in S.an;
+const nodisp=d=>'El '+full(d)+' no está disponible porque lo tienes cancelado'+(motivo(d)?': '+esc(motivo(d)):'')+'.';
+const C=id=>S.cs.find(c=>c.id==id),at=(d,t)=>S.ap.find(a=>a.d===d&&a.t==t),open=(d,t)=>wd(d)%6&&!cerr(d)&&!at(d,t)&&!past(d,t);
 const HM=['9:00 de la mañana','11:00 de la mañana','1:30 de la tarde','3:00 de la tarde'];
 const msg=(k,c,d,t)=>S.msg[k].replaceAll('{nombre}',c.n.split(' ')[0]).replaceAll('{fecha}',full(d)).replaceAll('{hora}',HM[t]);
 const list=sv=>Object.keys(sv).map(k=>k==='soft'&&sv[k]<10?'Soft gel en '+sv[k]+(sv[k]>1?' uñas':' uña'):SHORT[k]).join(', ')||'Sin servicio';
 const wa=(c,m)=>`https://wa.me/${c.tel.length===8?'53'+c.tel:c.tel}?text=${encodeURIComponent(m)}`;
 const hi=c=>'Hola, '+c.n.split(' ')[0]+'. Te escribo de AZ Beauty Salon. ';
-function sug(c){if(!c.w)return null;
- const l=S.ap.filter(a=>a.c===c.id).map(a=>a.d).sort().pop()||hoy;let d=add(l,c.w*7);if(d<hoy)d=hoy;
- const fits=x=>(c.pt!==''?[+c.pt]:[0,1,2,3]).find(t=>open(x,t));
- if(c.pd!==''){d=add(d,-3);while(wd(d)!=c.pd)d=add(d,1)}
- for(let i=0;i<60;i++){const t=fits(d);if(t!==undefined)return{d,t};d=add(d,c.pd!==''?7:1)}
+function ideal(c){const l=S.ap.filter(a=>a.c===c.id).map(a=>a.d).sort().pop();let d=l&&c.w?add(l,c.w*7):hoy;if(d<hoy)d=hoy;
+ if(c.w&&c.pd!==''){d=add(d,-3);while(wd(d)!=c.pd||d<hoy)d=add(d,1)}
+ while(!(wd(d)%6))d=add(d,1);return d}
+function sug(c){if(!c.w)return null;const f=ideal(c);let d=f;
+ for(let i=0;i<60;i++){const t=(c.pt!==''?[+c.pt]:[0,1,2,3]).find(t=>open(d,t));if(t!==undefined)return{d,t,lleno:d!==f?f:''};d=add(d,c.pd!==''?7:1)}
  return null}
+// Un turno por día, desde la fecha ideal, aunque no sea su preferencia.
+function cerca(c,s){const o=[];for(let d=ideal(c),i=0;o.length<3&&i<60;i++,d=add(d,1)){if(s&&d===s.d)continue;const t=[...(c.pt!==''?[+c.pt]:[]),0,1,2,3].find(t=>open(d,t));if(t!==undefined)o.push([d,t])}return o}
 const cada=c=>c.w?'Cada '+c.w+(c.w>1?' semanas':' semana'):'Falta cada cuánto viene';
 const pref=c=>c.pd===''&&c.pt===''?'':(c.pd!==''?D[c.pd]:'cualquier día')+(c.pt!==''?' a las '+T[c.pt]:'');
-let copia,mes=hoy.slice(0,7),tab='agenda',day=hoy>=base?hoy:base,wk=base,draft,reo,mv;
+let can,copia,mes=hoy.slice(0,7),tab='agenda',day=hoy>=base?hoy:base,wk=base,draft,reo,mv;
 const LV=[['Se acabó','Queda poco','Hay'],['Hay que cambiar','Se está gastando','Bien']];
 let nv=null,espera=null;
 const nueva_v=()=>espera?`<div class="tip"><h3>Hay una versión nueva</h3>${nv?.cambios?.length?`<p>${nv.cambios.map(esc).join('<br>')}</p>`:'<p>Tus datos se quedan como están.</p>'}<button class="btn" data-a="actualizar">Actualizar</button></div>`:'';
@@ -151,15 +160,31 @@ const avisos=()=>{const l=deSem(),n=l.filter(a=>a.av).length;if(!l.length)return
 function hAvisos(still){const l=deSem(),x=l.filter(a=>!a.av);
  sheet('Avisos de la semana',`<p class="sub">Del ${rango()}</p>${x.length?`<h3>Por avisar</h3>${x.map(a=>avRow(a,1)).join('')}`:'<div class="tip"><h3>Todas avisadas</h3><p style="margin-bottom:0">No queda nadie por avisar esta semana.</p></div>'}${l.length>x.length?`<h3>Avisadas</h3>${l.filter(a=>a.av).map(a=>avRow(a,0)).join('')}`:''}<h3>Mensaje</h3><p class="sub" style="margin-bottom:0">${esc(S.msg.semana)}</p><button class="btn alt" data-a="mens">Cambiar mensajes</button>`,still)}
 const avRow=(a,p)=>{const c=C(a.c);return`<div class="row"><span><strong>${esc(c.n)}</strong><small>${cap(when(a.d,a.t))}</small></span>${!c.tel?`<button class="pill" data-a="ficha" data-v="${c.id}">Poner teléfono</button>`:p?`<a class="pill" style="text-decoration:none" target="_blank" rel="noopener" data-a="avisada" data-v="${a.id}" href="${wa(c,msg('semana',c,a.d,a.t))}">WhatsApp</a>`:`<button class="pill" data-a="noav" data-v="${a.id}">Deshacer</button>`}</div>`};
+const turnos=(d,mv)=>T.map((h,t)=>{const a=at(d,t),p=past(d,t);if(!a&&cerr(d))return'';
+ return a?`<button class="slot ${a.paid?'pd':'on'}" ${mv?'disabled':`data-a="cita" data-v="${a.id}"`}><span class="nail">${h}</span><span><strong>${esc(C(a.c).n)}</strong><small>${mv?a===mv?'Turno actual':'Ocupado':list(a.sv)}</small></span>${mv?'':`<span class="amt">${usd(due(a))}<small>${a.paid?'Cobrado':p?'Por cobrar':''}</small></span>`}</button>`
+ :`<button class="slot free" ${p?'disabled':mv?`data-a="${mv==='p'?'pon':'mover'}" data-d="${d}" data-t="${t}"`:`data-a="nueva" data-d="${d}" data-t="${t}"`}><span class="nail">${h}</span><strong>${p?'Quedó libre':'Libre'}</strong>${p?'':`<span class="pill">${mv?mv==='p'?'Elegir':'Mover aquí':'Agendar'}</span>`}</button>`}).join('');
+const cartel=(d,mv)=>{const q=S.ap.filter(a=>a.d===d&&!a.paid).length;return`<div class="tip no"><h3>${mv?'Fecha no disponible':'Día cancelado'}</h3><p>${mv?nodisp(d)+' Elige otro día.':(motivo(d)?esc(motivo(d))+'. ':'')+(cada1(d)?'Se repite todos los años.':'No se pueden agendar citas.')+(q?' Queda'+(q>1?'n '+q+' citas':' 1 cita')+' por mover.':'')}</p>${mv?'':`<button class="btn alt" data-a="abrir" data-v="${d}">${cada1(d)?'Abrirlo todos los años':'Abrir este día'}</button>`}</div>`};
+const bCancel=d=>d<hoy||cerr(d)?'':`<button class="btn txt" data-a="cdcan" data-v="${d}">Cancelar este día</button>`;
+const mano=d=>`<span class="hand">${T.map((_,t)=>{const a=at(d,t);return`<i class="n ${a?a.paid?'pd':'on':''}"></i>`}).join('')}</span>`;
+let cal;
+const masMes=(m,n)=>{const[y,x]=m.split('-');return iso(new Date(y,x-1+n,1)).slice(0,7)};
+function mesHTML(){const m=cal.m,f=m+'-01',fin=add(masMes(m,1)+'-01',-1);let c='';
+ for(let w=monday(f);w<=fin;w=add(w,7)){const ds=[0,1,2,3,4].map(i=>add(w,i));if(!ds.some(d=>d.startsWith(m)))continue;
+  c+=ds.map(d=>{if(!d.startsWith(m))return'<span></span>';const x=cerr(d),n=T.filter((_,t)=>open(d,t)).length;return`<button class="day ${d===hoy?'hoy':''} ${x?'shut':''}" data-a="cd" data-v="${d}" aria-pressed="${d===cal.d}" aria-label="${full(d)}, ${x?'cancelado':n+' libres'}" ${(cal.a||cal.p)&&d<hoy?'disabled':''}><b>${dt(d).getDate()}</b>${mano(d)}</button>`}).join('')}
+ const x=cerr(cal.d),n=T.filter((_,t)=>open(cal.d,t)).length;
+ return`<section class="ap"><div class="wk"><button data-a="cm" data-v="-1" aria-label="Mes anterior" ${(cal.a||cal.p)&&m<=hoy.slice(0,7)?'disabled':''}>‹</button><h3>${cap(M[m.slice(5)-1])} ${m.slice(0,4)}</h3><button data-a="cm" data-v="1" aria-label="Mes siguiente">›</button></div>
+ <div class="days cab">${['lun','mar','mié','jue','vie'].map(d=>`<span>${d}</span>`).join('')}</div><div class="days">${c}</div>${m===hoy.slice(0,7)?'':'<button class="btn txt" style="margin:4px 0 0" data-a="choy">Volver a hoy</button>'}</section>
+ ${cal.d?`<section class="ap" id="cdia"><h3>${cap(full(cal.d))}</h3><p class="sub">${x?'Cancelado':n?n===1?'1 turno libre':n+' turnos libres':'Sin turnos libres'}</p>${x?cartel(cal.d,cal.a||cal.p):''}${turnos(cal.d,cal.a||cal.p)}${cal.a||cal.p?'':bCancel(cal.d)}</section>`:''}`}
+function hCal(still){if(cal.a){const a=cal.a,o=[];for(let d=hoy,i=0;o.length<3&&i<60;i++,d=add(d,1))for(let t=0;t<4;t++)if(open(d,t)&&o.length<3)o.push([d,t]);
+  sheet(cal.ti,`<p class="sub">${esc(C(a.c).n)}, ${list(a.sv).toLowerCase()}</p><h3>Primeros turnos libres</h3>${o.map(([d,t])=>`<div class="row"><strong>${cap(when(d,t))}</strong><button class="pill" data-a="mover" data-d="${d}" data-t="${t}">Mover aquí</button></div>`).join('')}${mesHTML()}`,still)}
+ else sheet(cal.p?'Elegir día':'Calendario',(cal.p&&C(draft.c)?`<p class="sub">Para ${esc(C(draft.c).n)}</p>`:'')+mesHTML(),still)}
 const V={
 agenda(){
- const ds=[0,1,2,3,4].map(i=>add(wk,i)),x=S.shut.includes(day),n=T.filter((_,t)=>at(day,t)).length;
- return `<header class="home">${LOGO}${GEAR}</header><section class="week"><div class="wk"><button data-a="wk" data-v="-7" aria-label="Semana anterior">‹</button><span>${dt(ds[0]).getDate()}${wd(ds[0])&&dt(ds[0]).getMonth()!==dt(ds[4]).getMonth()?' de '+M[dt(ds[0]).getMonth()]:''} al ${dt(ds[4]).getDate()} de ${M[dt(ds[4]).getMonth()]}</span><button data-a="wk" data-v="7" aria-label="Semana siguiente">›</button></div>
- <div class="days">${ds.map(d=>`<button class="day ${d===hoy?'hoy':''} ${S.shut.includes(d)?'shut':''}" data-a="day" data-v="${d}" aria-pressed="${d===day}">${D[wd(d)].slice(0,3)}<b>${dt(d).getDate()}</b><span class="hand">${T.map((_,t)=>{const a=at(d,t);return`<i class="n ${a?a.paid?'pd':'on':''}"></i>`}).join('')}</span></button>`).join('')}</div></section>
- <main>${nueva_v()}${finde()?avisos():''}${aviso()}<h2>${day===hoy?'Hoy, ':''}${day===hoy?full(day):cap(full(day))}</h2><p class="sub">${x?'Día cerrado':n===4?'Los 4 turnos están llenos':n+' de 4 turnos ocupados'}</p>
- ${x?`<button class="btn alt" data-a="shut" data-v="${day}">Abrir este día</button>`:T.map((h,t)=>{const a=at(day,t);
- return a?`<button class="slot ${a.paid?'pd':'on'}" data-a="cita" data-v="${a.id}"><span class="nail">${h}</span><span><strong>${esc(C(a.c).n)}</strong><small>${list(a.sv)}</small></span><span class="amt">${usd(due(a))}<small>${a.paid?'Cobrado':past(day,t)?'Por cobrar':''}</small></span></button>`
- :`<button class="slot free" ${past(day,t)?'disabled':`data-a="nueva" data-d="${day}" data-t="${t}"`}><span class="nail">${h}</span><strong>${past(day,t)?'Quedó libre':'Libre'}</strong>${past(day,t)?'':'<span class="pill">Agendar</span>'}</button>`}).join('')}${finde()?'':'<!--av-->'+avisos()}${demo}</main>`},
+ const ds=[0,1,2,3,4].map(i=>add(wk,i)),x=cerr(day),n=T.filter((_,t)=>at(day,t)).length;
+ return `<header class="home">${LOGO}${GEAR}</header><section class="week"><div class="wk"><button data-a="wk" data-v="-7" aria-label="Semana anterior">‹</button><button class="mescal" data-a="cal" aria-label="Abrir calendario, semana del ${rango()}"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span>${rango()}</span></button><button data-a="wk" data-v="7" aria-label="Semana siguiente">›</button></div>
+ <div class="days">${ds.map(d=>`<button class="day ${d===hoy?'hoy':''} ${cerr(d)?'shut':''}" data-a="day" data-v="${d}" aria-pressed="${d===day}">${D[wd(d)].slice(0,3)}<b>${dt(d).getDate()}</b><span class="hand">${T.map((_,t)=>{const a=at(d,t);return`<i class="n ${a?a.paid?'pd':'on':''}"></i>`}).join('')}</span></button>`).join('')}</div></section>
+ <main>${nueva_v()}${finde()?avisos():''}${aviso()}<h2>${day===hoy?'Hoy, ':''}${day===hoy?full(day):cap(full(day))}</h2><p class="sub">${x?'Sin citas nuevas este día':n===4?'Los 4 turnos están llenos':n+' de 4 turnos ocupados'}</p>
+ ${x?cartel(day):''}${turnos(day)}${bCancel(day)}${finde()?'':'<!--av-->'+avisos()}${demo}</main>`},
 clientas(){const q=S.cs.slice().sort((a,b)=>a.n.localeCompare(b.n));
  return `<header><div class="top"><h1>Clientas</h1>${GEAR}</div></header><main><h3>${S.cs.length===1?'1 clienta':S.cs.length+' clientas'}</h3><input style="margin-top:8px" id="q" type="search" placeholder="Buscar por nombre" aria-label="Buscar clienta"><div style="margin-top:6px">${q.map(c=>{const p=S.ap.filter(a=>a.c===c.id&&!past(a.d,a.t)).sort((a,b)=>a.d<b.d?-1:1)[0];return`<button class="row" data-a="clienta" data-v="${c.id}" data-n="${esc(c.n.toLowerCase())}"><span><strong>${esc(c.n)}</strong><small>${cada(c)}${pref(c)?', '+pref(c):''}</small></span><span class="amt"><small>${p?'Próxima':'Sin cita'}</small>${p?dt(p.d).getDate()+' '+M[dt(p.d).getMonth()].slice(0,3)+', '+T[p.t]:''}</span></button>`}).join('')||'<p class="sub" style="margin-top:14px">Añade a tus clientas con su teléfono y cada cuánto vienen.</p>'}</div><button class="btn" data-a="contactos">Añadir desde contactos</button><button class="btn alt" data-a="ficha">Escribirla a mano</button>${demo}</main>`},
 caja(){const m=mes,I=S.ap.filter(a=>a.paid&&a.d.startsWith(m)),G=S.ga.filter(g=>g.d.startsWith(m)),i=I.reduce((s,a)=>s+a.paid.usd,0),g=G.reduce((s,a)=>s+a.usd,0);
@@ -190,7 +215,7 @@ function draw(){$('#view').innerHTML=V[tab]();apartados($('main'));document.quer
 function sheet(t,h,still){const s=$('#sheet'),y=still?s.scrollTop:0;s.className=still?'still':'';s.innerHTML=`<div class="sh"><h2>${t}</h2><button class="x" data-a="close" aria-label="Cerrar">×</button></div>${h}`;apartados(s);s.hidden=$('#veil').hidden=false;s.scrollTop=y;document.body.style.overflow='hidden'}
 function close(){$('#sheet').hidden=$('#veil').hidden=true;document.body.style.overflow=''}
 function nueva(still){const d=draft,c=C(d.c),t=tot(d.sv),combo=d.sv.sacar&&d.sv.lam&&d.sv.henna,F=d.sv.soft>=10;
- sheet(cap(when(d.d,d.t)),`<h3>Clienta</h3><label style="margin:0"><select aria-label="Clienta" id="nc"><option value="">Elegir</option>${S.cs.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(x=>`<option value="${x.id}" ${x.id==d.c?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label><button class="btn txt" style="margin:0" data-a="ficha" data-r="1">Es una clienta nueva</button>
+ sheet(cap(when(d.d,d.t)),`${d.id?'':`<h3>Día y turno</h3><p class="sub" style="margin-bottom:0">${cap(full(d.d))} a las ${T[d.t]}</p><button class="btn alt" data-a="otrodia">Cambiar día o turno</button>`}<h3>Clienta</h3><label style="margin:0"><select aria-label="Clienta" id="nc"><option value="">Elegir</option>${S.cs.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(x=>`<option value="${x.id}" ${x.id==d.c?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label><button class="btn txt" style="margin:0" data-a="ficha" data-r="1">Es una clienta nueva</button>
  <h3 style="margin-top:8px">Servicios</h3>${SV.map(([k,n])=>{const q=d.sv[k],p=S.sv[k];return`<div class="row"><span><strong>${n}</strong><small>${k==='dis'?'De 1 a 3 USD':k==='soft'?usd(p)+', las 10 a '+usd(S.sv.full):p?usd(p):'Gratis'}</small></span>${k==='molde'&&F?'<span class="amt"><small>Incluido</small></span>':q&&(k==='soft'||k==='dis')?`<span class="step"><button data-a="q" data-k="${k}" data-v="-1" aria-label="Menos">−</button><b>${q}</b><button data-a="q" data-k="${k}" data-v="1" aria-label="Más">+</button></span>`:`<button class="chip" data-a="sv" data-k="${k}" aria-pressed="${!!q}">${q?'Puesto':'Poner'}</button>`}</div>`}).join('')}
  ${combo?'<p class="sub" style="margin:12px 0 0">Las tres cosas de cejas juntas: '+usd(S.sv.combo)+'</p>':''}<h3>Total</h3><div class="total"><b>${usd(t)}</b><span>${cup(t)}</span></div><button class="btn" data-a="guardar" ${c&&Object.keys(d.sv).length?'':'disabled'}>${d.id?'Guardar cambios':'Guardar cita'}</button>`,still)}
 function reorg(still){const g=reo.g,cs=S.ap.filter(a=>!a.paid&&!past(a.d,a.t)&&(a.d>g.d||a.d===g.d&&a.t>g.t)).sort((a,b)=>a.d+a.t<b.d+b.t?-1:1).slice(0,6);
@@ -198,15 +223,22 @@ function reorg(still){const g=reo.g,cs=S.ap.filter(a=>!a.paid&&!past(a.d,a.t)&&(
  ${cs.map(a=>`<div class="row"><span><strong>${esc(C(a.c).n)}</strong><small>Ahora: ${when(a.d,a.t)}</small></span><button class="pill" data-a="pasar" data-v="${a.id}">Pasar aquí</button></div>`).join('')||'<p class="sub">No hay clientas en turnos posteriores.</p>'}
  ${reo.m.length?`<h3>Avisar del cambio</h3>${reo.m.map(m=>`<div class="row"><span><strong>${esc(C(m.c).n)}</strong><small>Pasó al ${when(m.d,m.t)}</small></span><a class="pill" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(C(m.c),msg('cambio',C(m.c),m.d,m.t))}">WhatsApp</a></div>`).join('')}`:''}
  <div class="fuera">${reo.x&&!reo.m.length?`<button class="btn txt" data-a="nocancelo">Deshacer cancelación</button>`:''}${reo.x?`<button class="btn alt" data-a="otra">Buscar otro turno para ${esc(C(reo.x.c).n.split(' ')[0])}</button>`:''}<button class="btn" data-a="fin">${reo.m.length?'Terminar':'Dejarlo libre'}</button></div>`,still)}
-function libres(a,ti){mv=a;const o=[];for(let d=hoy,i=0;o.length<10&&i<40;i++,d=add(d,1))for(let t=0;t<4;t++)if(open(d,t)&&o.length<10)o.push([d,t]);
- sheet(ti,`<p class="sub">${esc(C(a.c).n)}, ${list(a.sv).toLowerCase()}</p>${o.map(([d,t])=>`<div class="row"><strong>${cap(when(d,t))}</strong><button class="pill" data-a="mover" data-d="${d}" data-t="${t}">Elegir</button></div>`).join('')}`)}
+function libres(a,ti){mv=a;cal={m:(a.d>hoy?a.d:hoy).slice(0,7),d:'',a,ti};hCal()}
 function clienta(c){const s=sug(c),h=S.ap.filter(a=>a.c===c.id).sort((a,b)=>a.d<b.d?1:-1);
- sheet(esc(c.n),`${s?`<div class="tip"><h3>Próxima cita sugerida</h3><p><span style="font:400 var(--t2)/1.15 Marcellus,serif">${cap(full(s.d))}, ${T[s.t]}</span><br>Viene ${cada(c).toLowerCase()}${pref(c)?' y prefiere '+pref(c):''}</p><button class="btn" data-a="nueva" data-d="${s.d}" data-t="${s.t}" data-c="${c.id}">Agendar esta fecha</button></div>`:c.w?'':'<div class="tip"><h3>Próxima cita sugerida</h3><p style="margin-bottom:0">Pon en la ficha cada cuánto viene y la app te sugerirá la fecha.</p></div>'}
- <h3>Contacto</h3><p class="sub" style="margin-bottom:0">${c.tel?'Teléfono '+c.tel:'Sin teléfono'}</p><div class="two"><a class="btn alt" target="_blank" rel="noopener" href="${wa(c,hi(c))}">WhatsApp</a><button class="btn alt" data-a="ficha" data-v="${c.id}">Editar ficha</button></div><h3>Citas</h3>${h.map(a=>`<div class="row"><span><strong>${cap(when(a.d,a.t))}</strong><small>${list(a.sv)}</small></span><span class="amt">${usd(due(a))}</span></div>`).join('')||'<p class="sub">Todavía no tiene citas.</p>'}`)}
+ sheet(esc(c.n),`${s?.lleno&&cerr(s.lleno)?`<div class="tip no"><h3>Fecha no disponible</h3><p style="margin-bottom:0">${nodisp(s.lleno)}</p></div>`:''}${s?`<div class="tip"><h3>Próxima cita sugerida</h3><p><span style="font:400 var(--t2)/1.15 Marcellus,serif">${cap(full(s.d))}, ${T[s.t]}</span><br>${s.lleno&&!cerr(s.lleno)?'El '+full(s.lleno)+(c.pt!==''&&[0,1,2,3].some(t=>open(s.lleno,t))?' a las '+T[c.pt]+' ya está ocupado.':' ya no tiene turnos.')+' ':''}Viene ${cada(c).toLowerCase()}${pref(c)?' y prefiere '+pref(c):''}.</p><button class="btn" data-a="nueva" data-d="${s.d}" data-t="${s.t}" data-c="${c.id}">Agendar esta fecha</button></div>`:c.w?'':'<div class="tip"><h3>Próxima cita sugerida</h3><p style="margin-bottom:0">Pon en la ficha cada cuánto viene y la app te sugerirá la fecha.</p></div>'}
+ <h3>${s?'Elegir otro día':'Elegir día'}</h3>${cerca(c,s).map(([d,t])=>`<div class="row"><strong>${cap(when(d,t))}</strong><button class="pill" data-a="nueva" data-d="${d}" data-t="${t}" data-c="${c.id}">Agendar</button></div>`).join('')}<button class="btn alt" data-a="otrodia" data-c="${c.id}">Ver el calendario</button>
+ <h3>Contacto</h3><p class="sub" style="margin-bottom:0">${c.tel?'Teléfono '+c.tel:'Sin teléfono'}</p><div class="two"><a class="btn alt" target="_blank" rel="noopener" href="${wa(c,hi(c))}">WhatsApp</a><button class="btn alt" data-a="ficha" data-v="${c.id}">Editar ficha</button></div><h3>Citas</h3>${h.map(a=>`<button class="row" data-a="cita" data-v="${a.id}"><span><strong>${cap(when(a.d,a.t))}</strong><small>${list(a.sv)}</small></span><span class="amt">${usd(due(a))}</span></button>`).join('')||'<p class="sub">Todavía no tiene citas.</p>'}`)}
 const opt=(v,t,s)=>`<option value="${v}" ${String(v)===String(s)?'selected':''}>${t}</option>`,val=i=>$('#'+i).value.trim(),num=i=>parseFloat(val(i).replace(',','.'));
 const A={
  tab(e){tab=e.v;draw();scrollTo(0,0)},close,wk(e){wk=add(wk,+e.v);day=wk<=hoy&&hoy<=add(wk,4)?hoy:wk;draw()},day(e){day=e.v;draw()},
- shut(e){const i=S.shut.indexOf(e.v);i<0?S.shut.push(e.v):S.shut.splice(i,1);save();draw();if(!$('#sheet').hidden)A.ajustes()},
+ cdcan(e){can={d:e.v||'',an:false};A.fcan()},
+ fcan(){const q=can.d?S.ap.filter(a=>a.d===can.d&&!a.paid):[];
+  sheet('Cancelar un día',`<h3>Día</h3>${can.d?`<p class="sub" style="margin:0">${cap(full(can.d))} de ${can.d.slice(0,4)}</p>`:`<input id="xd" type="date" min="${hoy}" aria-label="Día" style="margin-top:8px">`}<h3>Motivo</h3><input id="xm" style="margin-top:8px" placeholder="Ej.: Mi cumpleaños" aria-label="Motivo, opcional" autocomplete="off"><div class="chips"><button class="chip" id="xa" data-a="canan" aria-pressed="false">Repetir todos los años</button></div>${q.length?`<div class="tip no"><h3>Ese día tiene ${q.length===1?'1 cita':q.length+' citas'}</h3><p style="margin-bottom:0">${q.map(a=>esc(C(a.c).n)+', '+T[a.t]).join('<br>')}<br>No se borran: después las mueves una a una.</p></div>`:''}<p id="xe" class="sub" role="alert" style="margin:8px 0 0"></p><div class="fuera"><button class="btn" data-a="gcan">Cancelar este día</button></div>`)},
+ canan(){can.an=!can.an;$('#xa').setAttribute('aria-pressed',can.an)},
+ gcan(){const d=can.d||val('xd'),m=val('xm').replace(/[.\s]+$/,'');if(!d||d<hoy)return $('#xe').textContent='Elige un día de hoy en adelante.';if(!(wd(d)%6)&&!can.an)return $('#xe').textContent='Ese día es '+D[wd(d)]+' y ya no se trabaja.';
+  if(can.an)S.an[d.slice(5)]=m;else{if(!S.shut.includes(d))S.shut.push(d);m?S.mot[d]=m:delete S.mot[d]}save();
+  if(wd(d)%6){day=d;wk=monday(d);tab='agenda';draw();cal={m:d.slice(0,7),d,a:null};hCal()}else{draw();A.ajustes()}},
+ abrir(e){delete S.an[e.v.slice(5)];S.shut=S.shut.filter(x=>x!==e.v);delete S.mot[e.v];save();draw();if(!$('#sheet').hidden){if($('#cdia'))hCal(1);else A.ajustes()}},
  nueva(e){draft={d:e.d,t:+e.t,c:e.c||'',sv:e.c?{molde:1}:{}};nueva()},
  sv(e){draft.sv[e.k]?delete draft.sv[e.k]:draft.sv[e.k]=e.k==='soft'?10:1;if(draft.sv.soft>=10)delete draft.sv.molde;nueva(1)},
  q(e){const n=draft.sv[e.k]+ +e.v;n<1?delete draft.sv[e.k]:draft.sv[e.k]=Math.min(n,e.k==='dis'?3:10);if(draft.sv.soft>=10)delete draft.sv.molde;nueva(1)},
@@ -220,7 +252,7 @@ const A={
  descobrar(e){S.ap.find(x=>x.id==e.v).paid=null;save();draw();A.cita(e)},
  amover(e){libres(S.ap.find(x=>x.id==e.v),'Mover a')},
  mover(e){const a=mv;S.ap=S.ap.filter(x=>x!==a);a.d=e.d;a.t=+e.t;delete a.av;S.ap.push(a);save();day=a.d;wk=monday(day);close();draw()},
- cancelar(e){const a=S.ap.find(x=>x.id==e.v);S.ap=S.ap.filter(x=>x!==a);save();draw();reo={g:{d:a.d,t:a.t},m:[],x:a};reorg()},
+ cancelar(e){const a=S.ap.find(x=>x.id==e.v);S.ap=S.ap.filter(x=>x!==a);save();draw();if(cerr(a.d))return close();reo={g:{d:a.d,t:a.t},m:[],x:a};reorg()},
  pasar(e){const a=S.ap.find(x=>x.id==e.v),g={d:a.d,t:a.t};Object.assign(a,reo.g);delete a.av;reo.m=reo.m.filter(m=>m.c!==a.c).concat({c:a.c,d:a.d,t:a.t});reo.g=g;save();draw();reorg(1)},
  nocancelo(){S.ap.push(reo.x);save();close();draw()},
  otra(){libres(reo.x,'Otro turno')},fin(){close();draw()},
@@ -239,8 +271,14 @@ const A={
  mat(e){const m=S.mt[e.v];sheet(m?'Cambiar material':'Añadir material',`<label>Nombre<input id="mn" value="${m?esc(m.n):''}"></label><label>Tipo<select id="mh">${opt(0,'Producto que se gasta',m?.h)}${opt(1,'Herramienta',m?.h)}</select></label><button class="btn" style="margin-top:18px" data-a="gmat" data-v="${m?e.v:''}">Guardar material</button>${m?`<button class="btn txt" data-a="bmat" data-v="${e.v}">Borrar material</button>`:''}`)},
  gmat(e){if(!val('mn'))return $('#mn').focus();const o={n:val('mn'),h:+val('mh')};e.v?Object.assign(S.mt[e.v],o):S.mt.push({...o,l:2});save();close();draw()},
  bmat(e){S.mt.splice(e.v,1);save();close();draw()},
- ajustes(){sheet('Ajustes',`<h3>Precios en USD</h3>${SV.filter(s=>s[0]!=='dis').flatMap(s=>s[0]==='soft'?[s,['full','Soft gel completo, 10 uñas']]:s[0]==='henna'?[s,['combo','Las tres cosas de cejas']]:[s]).map(s=>`<div class="row" style="grid-template-columns:1fr 84px;padding:7px 0"><label for="p-${s[0]}" style="margin:0;font-size:var(--t4);color:var(--ink)">${s[1]}</label><input id="p-${s[0]}" data-p="${s[0]}" inputmode="decimal" value="${S.sv[s[0]]}"></div>`).join('')}<h3>Días cerrados</h3>${S.shut.map(d=>`<div class="row"><strong>${cap(full(d))}</strong><button class="pill" data-a="shut" data-v="${d}">Abrir</button></div>`).join('')}<label>Cerrar un día<input id="sd" type="date" min="${hoy}"></label><button class="btn" data-a="cerrar">Cerrar ese día</button><h3>Mensajes de WhatsApp</h3><p class="sub" style="margin-bottom:0">Aviso de la semana, recordatorio y cambio de turno</p><button class="btn alt" data-a="mens">Cambiar mensajes</button>${DEMO?'':`<h3>Copia de seguridad</h3><p class="sub">${S.bk?'Última: '+full(S.bk):'Todavía no hay ninguna'}. Guárdala en Archivos o envíatela por WhatsApp.</p><button class="btn" data-a="copia">Guardar copia</button><label class="btn alt" style="font-size:var(--t4)">Recuperar una copia<input id="rc" type="file" hidden></label><p id="rm" class="sub" role="status"></p><h3>Versión ${VER}</h3><p id="av" class="sub" role="status" style="margin-bottom:0">La app te avisa cuando hay una nueva.</p><button class="btn alt" data-a="buscar">Buscar actualización</button>`}`)},
+ ajustes(){sheet('Ajustes',`<h3>Precios en USD</h3>${SV.filter(s=>s[0]!=='dis').flatMap(s=>s[0]==='soft'?[s,['full','Soft gel completo, 10 uñas']]:s[0]==='henna'?[s,['combo','Las tres cosas de cejas']]:[s]).map(s=>`<div class="row" style="grid-template-columns:1fr 84px;padding:7px 0"><label for="p-${s[0]}" style="margin:0;font-size:var(--t4);color:var(--ink)">${s[1]}</label><input id="p-${s[0]}" data-p="${s[0]}" inputmode="decimal" value="${S.sv[s[0]]}"></div>`).join('')}<h3>Días cancelados</h3>${[...Object.keys(S.an).sort().map(k=>['2028-'+k,S.an[k],1]),...S.shut.filter(d=>d>=hoy).sort().map(d=>[d,S.mot[d]||'',0])].map(([d,m,a])=>`<div class="row"><span><strong>${a?dt(d).getDate()+' de '+M[dt(d).getMonth()]:cap(full(d))}</strong><small>${[m&&esc(m),a?'todos los años':d.slice(0,4)].filter(Boolean).join(', ')}</small></span><button class="pill" data-a="abrir" data-v="${d}">Abrir</button></div>`).join('')||'<p class="sub" style="margin-bottom:0">No hay ninguno.</p>'}<button class="btn alt" data-a="cdcan">Cancelar un día</button><h3>Mensajes de WhatsApp</h3><p class="sub" style="margin-bottom:0">Aviso de la semana, recordatorio y cambio de turno</p><button class="btn alt" data-a="mens">Cambiar mensajes</button>${DEMO?'':`<h3>Copia de seguridad</h3><p class="sub">${S.bk?'Última: '+full(S.bk):'Todavía no hay ninguna'}. Guárdala en Archivos o envíatela por WhatsApp.</p><button class="btn" data-a="copia">Guardar copia</button><label class="btn alt" style="font-size:var(--t4)">Recuperar una copia<input id="rc" type="file" hidden></label><p id="rm" class="sub" role="status"></p><h3>Versión ${VER}</h3><p id="av" class="sub" role="status" style="margin-bottom:0">La app te avisa cuando hay una nueva.</p><button class="btn alt" data-a="buscar">Buscar actualización</button>`}`)},
  avisos(){hAvisos()},
+ cal(){cal={m:day.slice(0,7),d:day,a:null};hCal()},
+ otrodia(e){if(e.c){const c=C(e.c);draft={d:'',t:0,c:e.c,sv:{molde:1}};cal={m:(sug(c)?.d||ideal(c)).slice(0,7),d:'',a:null,p:'p'}}else cal={m:draft.d.slice(0,7),d:draft.d,a:null,p:'p'};hCal()},
+ pon(e){draft.d=e.d;draft.t=+e.t;nueva()},
+ cm(e){cal.m=masMes(cal.m,+e.v);cal.d='';hCal(1)},
+ choy(){cal.m=hoy.slice(0,7);cal.d=cal.a||cal.p?'':base>hoy?base:hoy;if(!cal.d.startsWith(cal.m))cal.d='';hCal(1)},
+ cd(e){cal.d=e.v;if(!cal.a&&!cal.p){day=e.v;wk=monday(day);tab='agenda';draw()}hCal(1);const s=$('#sheet'),c=$('#cdia');s.scrollTo({top:c.offsetTop+c.offsetHeight-s.clientHeight+20,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},
  avisada(e){const a=S.ap.find(x=>x.id==e.v);setTimeout(()=>{a.av=hoy;save();draw();hAvisos(1)},400)},
  noav(e){delete S.ap.find(x=>x.id==e.v).av;save();draw();hAvisos(1)},
  mens(){const N={semana:['Aviso de la semana','El que mandas el domingo'],cita:['Recordatorio','Desde una cita'],cambio:['Cambio de turno','Al reorganizar']};
@@ -253,12 +291,11 @@ const A={
  marca(e){const x=cont[e.i];x.m=!x.m;const b=document.querySelector(`[data-a=marca][data-i="${e.i}"]`);b.setAttribute('aria-pressed',x.m);b.textContent=x.m?'Marcada':'Marcar';pie()},
  traer(){const l=cont.filter(x=>x.m);l.forEach((x,i)=>S.cs.push({id:Date.now()+i,n:x.n,tel:x.t,w:0,pd:'',pt:''}));save();close();tab='clientas';draw()},
  actualizar(){if(espera)espera.postMessage('actualizar')},
- async buscar(){const m=$('#av');m.textContent='Buscando…';try{await reg.update();await new Promise(r=>setTimeout(r,1500));if(reg.installing)await new Promise(r=>reg.installing?.addEventListener('statechange',r));if(espera||reg.waiting){close();draw();scrollTo(0,0)}else m.textContent='Ya tienes la última versión.'}catch{m.textContent='No se pudo buscar. Comprueba la conexión y prueba otra vez.'}},
+ async buscar(){const m=$('#av');m.textContent='Buscando…';try{await reg.update();await new Promise(r=>setTimeout(r,1500));if(reg.installing)await new Promise(r=>reg.installing?.addEventListener('statechange',r));if(espera||reg.waiting){tab='agenda';close();draw();scrollTo(0,0)}else m.textContent='Ya tienes la última versión.'}catch{m.textContent='No se pudo buscar. Comprueba la conexión y prueba otra vez.'}},
  async copia(){const n='AZ-copia-'+hoy,j=JSON.stringify({app:'az-beauty-salon',S});let f=new File([j],n+'.json',{type:'application/json'});
   if(navigator.canShare){if(!navigator.canShare({files:[f]}))f=new File([j],n+'.txt',{type:'text/plain'});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{return}S.bk=hoy;save();draw();if(!$('#sheet').hidden)A.ajustes();return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();S.bk=hoy;save();draw();if(!$('#sheet').hidden)A.ajustes()},
- recuperar(){poner(copia);copia=null;save();close();draw()},
- cerrar(){const d=val('sd');if(d&&!S.shut.includes(d))A.shut({v:d})}
+ recuperar(){poner(copia);copia=null;save();close();draw()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset)});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'||t.id==='cq')document.querySelectorAll((t.id==='cq'?'#sheet':'#view')+' [data-n]').forEach(r=>r.hidden=!r.dataset.n.includes(t.value.toLowerCase()));if(t.id==='nc'){draft.c=t.value;nueva(1)}});
