@@ -247,6 +247,8 @@ nav button:active{transform:scale(.94)}
 .toast.bye{opacity:0;transform:translate(-50%,6px);transition-duration:200ms}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0ms!important;animation:none!important}.sheet.out .in,.toast.bye{transform:none}}
+.tnuevo{background:var(--bad);color:#fff;vertical-align:2px}
+#nav button{position:relative}#nav .npt{position:absolute;top:2px;left:calc(50% + 6px);min-width:19px;height:19px;border-radius:99px;background:var(--bad);color:#fff;font-size:11.5px;font-weight:800;line-height:19px;text-align:center;padding:0 5px;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -405,12 +407,14 @@ function irA(v){if(v!==state.v){state.v=v;render();scrollTo(0,0)}}
     else{history.back();return}
     try{history.pushState({dg:'app'},'')}catch(e){}})})();
 function render(){
+  verNuevos();
   const _f=new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});$('#sub').textContent=(state.v==='pedidos'||state.v==='inicio'?_f.charAt(0).toUpperCase()+_f.slice(1)+' · ':'')+(T()?`1 USD = ${fmt(T())} CUP`:'sin tasa del día');
   {const MAS=['mas','catalogo','reportes','ajustes'];document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===state.v||(b.dataset.v==='mas'&&MAS.includes(state.v))))}
   {const H=state.v==='pedidos'||state.v==='inicio';$('#hacts').style.display=H?'none':'flex';$('#hsend').style.display=H?'flex':'none'}{const lb=$('#hsend .lbl');if(lb)lb.textContent=syncOn()?'Sincronizar':'Enviar datos'}{const n=sinEnviar(),hs=$('#hsend');let c=hs.querySelector('.cnt');if(!c){c=document.createElement('span');c.className='cnt';hs.appendChild(c)}c.textContent=n?String(n):'';c.style.display=n?'':'none'}document.querySelector('header').classList.toggle('compact',state.v!=='pedidos'&&state.v!=='inicio');
+  pintarNuevos();
   {const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px')}
   setTimeout(()=>{abrirGuardados();llenarFotos($('#main'))},0);
-  $('#main').innerHTML=(VIEW?`<div class="alert" style="display:flex;justify-content:space-between;align-items:center"><span>📁 Viendo el año <b>${esc(VIEW.anio)}</b> (solo lectura)</span><button class="btn sm" data-a="salirArchivo">Salir</button></div>`:'')+(V[state.v]||V.pedidos)();
+  $('#main').innerHTML=(VIEW?`<div class="alert" style="display:flex;justify-content:space-between;align-items:center"><span>📁 Viendo el año <b>${esc(VIEW.anio)}</b> (solo lectura)</span><button class="btn sm" data-a="salirArchivo">Salir</button></div>`:'')+(state.v==='pedidos'?bannerNuevos():'')+(V[state.v]||V.pedidos)();
   if($('#s_cost'))$('#s_cost').value=DB.config.costeo==='ultimo'?'ultimo':'maximo';if($('#s_base'))$('#s_base').value=B();
 }
 const V={};
@@ -502,7 +506,7 @@ V.pedidos=()=>{
     const next=o.estado==='pendiente'?['listo','Marcar listo']:o.estado==='listo'?['entregado','Marcar entregado']:null;
     const _b=o.rapida?null:o.estado==='entregado'?['listo','↩ No se entregó']:o.estado==='listo'?['pendiente','↩ No está listo']:o.estado==='cancelado'?['pendiente','↩ Reactivar']:null;
     const pc=p[1]==='t-ent'?'var(--ok)':p[1]==='t-bad'?'var(--bad)':'var(--warn)';
-    h+=`<div class="card ord"><div class="row between" style="gap:8px;align-items:flex-start"><b class="ocli">${esc(o.cliente)}${o.confirmado?' <span title="Confirmación enviada" style="font-size:13px">💬</span>':''}</b><span class="tag ${o.rapida?'t-ent':e[1]}">${o.rapida?'Venta rápida':e[0]}</span></div>
+    h+=`<div class="card ord"><div class="row between" style="gap:8px;align-items:flex-start"><b class="ocli">${esc(o.cliente)}${state.nvs&&state.nvs.includes(o.id)?' <span class="tag tnuevo">Nuevo</span>':''}${o.confirmado?' <span title="Confirmación enviada" style="font-size:13px">💬</span>':''}</b><span class="tag ${o.rapida?'t-ent':e[1]}">${o.rapida?'Venta rápida':e[0]}</span></div>
     ${o.rapida?'':`<div class="muted meta">${o.hora?`<b class="hr">${esc(o.hora)}</b> `:''}${o.tipo==='recoge'?'Lo recogen':'🛵 '+(o.dir?esc(o.dir):'A domicilio')}</div>`}
     ${(()=>{const env=i=>i.insumo||/^(caja|termopack|jaba|bolsa|envase|empaque)/i.test(i.nombre||''),D1=o.items.filter(i=>!env(i)),E=o.items.filter(env),ne=E.reduce((a,i)=>a+num(i.cantidad),0);
       return `<div class="its its1">${D1.map(i=>`<div class="it1"><b class="q">${fmt(num(i.cantidad))}</b><span>${esc(i.nombre)}</span></div>`).join('')}${ne?`<div class="it1 muted"><span class="q"></span><span>+ ${fmt(ne)} envase${ne===1?'':'s'}</span></div>`:''}</div>`})()}
@@ -1251,7 +1255,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='28 dic 2026 · fotos a pantalla completa y pantallas más claras';
+const APP_VER='28 dic 2026 · avisos de pedidos en el teléfono';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1263,6 +1267,7 @@ V.ajustes=()=>{
     <div class="row"><button class="btn" style="flex:1" data-a="syncYa">Sincronizar ahora</button><button class="btn sec" data-a="syncOff">Desactivar</button></div>`
   :`<p class="muted" style="margin:6px 0">Para no tener que enviar archivos al grupo. Pega aquí el código que te da el bot con /sincro en el canal de datos.</p><input id="s_sync" placeholder="dg1:…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn block" style="margin-top:8px" data-a="syncSet">Activar</button>`}
   <p class="muted help">El bot guarda los datos en un canal privado de Telegram y cada móvil los baja y los sube solo. Si no hay internet, se guarda todo en el móvil y se sincroniza cuando vuelva. El código es secreto: solo para los móviles del negocio.</p></div>
+  ${tarjetaAvisos()}
   <div class="card"><b>Este teléfono</b><label>Nombre (aparece en el archivo que envías)</label><input id="s_dev" value="${esc(DB.deviceName||'')}" placeholder="Ej: Kamila"><button class="btn sec block" style="margin-top:8px" data-a="saveDev">Guardar nombre</button>
   <label>Mensajes a los clientes con</label><select id="s_wa">${[['normal','WhatsApp'],['business','WhatsApp Business'],['preguntar','Preguntar cada vez']].map(([v,t])=>`<option value="${v}" ${waApp()===v?'selected':''}>${t}</option>`).join('')}</select></div>
   <details class="card grp" data-k="aj1"><summary><b>🧮 Costos y ganancias</b><span class="muted">moneda, indirectos ${fmt(IND())}%, cómo se calcula el costo</span></summary>
@@ -1279,6 +1284,48 @@ V.ajustes=()=>{
   <button class="btn bad block" data-a="borrarTodo">Borrar todo en este teléfono</button></div></details>
   <div class="card"><b>Versión de la app</b><p class="muted" style="margin:6px 0">${APP_VER}</p><button class="btn sec block" data-a="actualizarApp">Buscar actualización</button><p class="muted help">Descarga la última versión subida a GitHub. Tus datos no se tocan: están guardados aparte.</p></div>`;
 };
+
+/* ---------- avisos de pedidos (notificaciones) ----------
+   Cada móvil se apunta a los avisos y guarda su "dirección" en los ajustes que se sincronizan (push_<móvil>).
+   El teléfono de la casa (avisos.py) ve los cambios en el canal y manda la notificación cifrada a los demás. */
+function marcaQuien(o){if(!o)return;o.por=(DB.deviceName||'').trim();o.pdev=DB.device}
+const activoPed=o=>!!o&&!o.deleted&&!o.rapida&&(o.estado==='pendiente'||o.estado==='listo');
+function llegoPedido(o){if(!DB.lastSync||!o.cd||o.cd===DB.device||!activoPed(o)||(o.entrega&&o.entrega<today()))return;DB.nuevos=[...(DB.nuevos||[]).filter(x=>x!==o.id),o.id]}
+const nuevosPed=()=>(DB.nuevos||[]).filter(id=>activoPed(byId('pedidos',id)));
+function verNuevos(){if(typeof VIEW!=='undefined'&&VIEW)return;if(state.v!=='pedidos'){state.nvs=null;return}
+  if(document.visibilityState!=='visible')return;const N=nuevosPed();if(N.length){state.nvs=[...new Set([...(state.nvs||[]),...N])];DB.nuevos=[];save()}}
+function pintarNuevos(){const n=nuevosPed().length,b=document.querySelector('#nav button[data-v="pedidos"]');if(b){let c=b.querySelector('.npt');if(!c){c=document.createElement('span');c.className='npt';b.appendChild(c)}c.textContent=n>99?'99+':String(n);c.style.display=n?'':'none'}
+  try{if(navigator.setAppBadge&&document.visibilityState==='visible')(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}catch(e){}}
+function bannerNuevos(){const L=(state.nvs||[]).map(id=>byId('pedidos',id)).filter(activoPed);if(!L.length)return '';
+  return `<div class="card ilist"><b style="display:block;padding:10px 0 2px">🔔 ${L.length===1?'1 pedido nuevo':L.length+' pedidos nuevos'}</b>${L.map(o=>`<div class="irow" data-a="accPedido" data-id="${o.id}"><span><b>${esc(o.cliente)}</b><span class="muted"> · ${fdate(o.entrega)}${o.hora?', '+esc(o.hora):''}${o.por?' · lo guardó '+esc(o.por):''}</span></span></div>`).join('')}</div>`}
+const pushKey=()=>'push_'+DB.device;
+const avisosOn=()=>!!DB.config[pushKey()];
+const pushPuede=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function tarjetaAvisos(){const esIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),on=avisosOn(),den=pushPuede()&&Notification.permission==='denied';
+  const otros=Object.keys(DB.config).filter(k=>k.startsWith('push_')&&k!==pushKey()&&DB.config[k]).map(k=>DB.config[k].n||'otro móvil');
+  let h='';
+  if(!syncOn())h='<p class="muted" style="margin:6px 0 0">Activa primero la sincronización automática.</p>';
+  else if(!pushPuede())h=`<p class="muted" style="margin:6px 0 0">${esIOS?'En el iPhone: abre esta página en Safari, toca Compartir → Agregar a pantalla de inicio, y activa los avisos desde el icono nuevo.':'Este navegador no permite notificaciones. Abre la app instalada desde Chrome.'}</p>`;
+  else if(den)h='<p style="margin:6px 0 0;color:var(--bad)">Las notificaciones están bloqueadas. Permítelas para Dulce Gustito en los ajustes del teléfono y vuelve aquí.</p>';
+  else if(on)h=`<p style="margin:6px 0">Activados en este teléfono.</p><p class="muted" style="margin:0 0 8px">${otros.length?'También los reciben: '+esc(otros.join(', '))+'.':'Los otros teléfonos todavía no los han activado.'}</p><div class="row"><button class="btn" style="flex:1" data-a="avisosProbar">Enviar una prueba</button><button class="btn sec" data-a="avisosOff">Desactivar</button></div>`;
+  else h='<p style="margin:6px 0 8px">Recibe una notificación cuando otra persona guarde, cambie o cancele un pedido, aunque la app esté cerrada.</p><button class="btn block" data-a="avisosOn">Activar avisos en este teléfono</button>';
+  return `<div class="card"><b>🔔 Avisos de pedidos</b>${h}<p class="muted help">Los manda el teléfono de la casa, que tiene que estar encendido y con internet. A quien guarda el pedido no le llega su propio aviso. La prueba les llega a todos los que los tengan activados.</p></div>`}
+const b64u=b=>btoa(String.fromCharCode.apply(null,new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function apuntarPush(){const reg=await navigator.serviceWorker.ready;const v=await reg.pushManager.getSubscription();if(v)await v.unsubscribe();
+  const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),raw=await crypto.subtle.exportKey('raw',kp.publicKey),jwk=await crypto.subtle.exportKey('jwk',kp.privateKey);
+  const sub=(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:new Uint8Array(raw)})).toJSON();
+  cfgSet({[pushKey()]:{n:(DB.deviceName||'').trim(),e:sub.endpoint,p:sub.keys.p256dh,a:sub.keys.auth,k:jwk.d,v:b64u(raw)}})}
+async function activarAvisos(){if(!(DB.deviceName||'').trim()){toast('Escribe primero el nombre de este teléfono, más abajo, y guárdalo');const i=$('#s_dev');if(i){i.scrollIntoView({block:'center'});i.focus()}return}
+  try{const p=await Notification.requestPermission();if(p!=='granted'){render();return toast('Hay que aceptar las notificaciones para recibir los avisos')}
+    toast('Activando…',8000);await apuntarPush();render();toast('Avisos activados');syncNow(false)}
+  catch(e){toast('No se pudo activar: '+String(e.message||e).slice(0,120),7000)}}
+async function quitarAvisos(){if(!confirm('¿Dejar de recibir avisos en este teléfono?'))return;try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}cfgSet({[pushKey()]:null});render()}
+function probarAvisos(){if(!navigator.onLine)return toast('Hace falta internet');cfgSet({pushPrueba:{id:uid(),n:(DB.deviceName||'').trim(),t:Date.now()}});syncNow(true);toast('Prueba enviada. Bloquea el teléfono y espera.',5000)}
+/* al abrir la app: quita las notificaciones ya vistas y renueva la dirección si el navegador la cambió */
+async function limpiarAvisos(){if(!pushPuede()||document.visibilityState!=='visible')return;try{const r=await navigator.serviceWorker.getRegistration();if(!r)return;(await r.getNotifications()).forEach(n=>n.close())}catch(e){}}
+async function revisarPush(){if(!pushPuede()||!avisosOn()||Notification.permission!=='granted')return;try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription(),c=DB.config[pushKey()];if(!s||s.endpoint!==c.e)await apuntarPush();else if(c.n!==(DB.deviceName||'').trim())cfgSet({[pushKey()]:{...c,n:(DB.deviceName||'').trim()}})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){limpiarAvisos();render()}});
+setTimeout(()=>{limpiarAvisos();revisarPush()},4000);
 
 /* ---------- sincronización ---------- */
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
@@ -1382,7 +1429,7 @@ function exportar(){
 }
 function merge(d){
   let n=0;
-  COLS.forEach(c=>(d[c]||[]).forEach(rec=>{if(!rec||!rec.id)return;verHora(rec.updatedAt);const i=DB[c].findIndex(x=>x.id===rec.id);if(i<0){DB[c].push(rec);sombra(c,rec);n++}else{const cur=DB[c][i],u=unirReg(cur,rec);if(canon(u)!==canon(cur)){DB[c][i]=u;sombra(c,u);n++}}}));
+  COLS.forEach(c=>(d[c]||[]).forEach(rec=>{if(!rec||!rec.id)return;verHora(rec.updatedAt);const i=DB[c].findIndex(x=>x.id===rec.id);if(i<0){DB[c].push(rec);sombra(c,rec);n++;if(c==='pedidos')llegoPedido(rec)}else{const cur=DB[c][i],u=unirReg(cur,rec);if(canon(u)!==canon(cur)){DB[c][i]=u;sombra(c,u);n++}}}));
   {const cl=DB.config.cierre,cr=d.config&&d.config.cierre;if(d.config&&Object.keys(d.config).length){verHora(d.config.updatedAt);const u=unirReg({...DB.config,id:'cfg'},{...d.config,id:'cfg'});delete u.id;if(canon(u)!==canon(DB.config)){DB.config=u;n++}}const best=[cl,cr].filter(Boolean).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];if(best&&(!DB.config.cierre||DB.config.cierre.ts!==best.ts)){DB.config.cierre=best;n++}}
   if(DB.config.cierre)n+=aplicarCierre();
   return n;
@@ -1548,10 +1595,10 @@ const A={
       const antes=D.updatedAt&&byId('pedidos',D.id);if(D.entrega<today()&&(!antes||antes.entrega!==D.entrega)&&!confirm(`El día de entrega (${fdate(D.entrega)}) ya pasó.\n\n¿Guardar el pedido con esa fecha?`))return}
     if(!D.items.length)return toast('Añade al menos un dulce');
     {const dup=D.items.filter(i=>i.insumo).filter(l=>D.items.some(i=>!i.insumo&&(i.receta||[]).some(r=>r.insumoId===(l.receta[0]||{}).insumoId)));
-     if(dup.length&&!confirm(`${dup.map(l=>l.nombre).join(', ')} ya va en la receta de algún dulce de este pedido. Si lo dejas también suelto, se descuenta dos veces.\n\n¿Es un envase extra de verdad? (Aceptar = dejarlo, Cancelar = revisar)`))return}D.tasa=num(val('f_tasa'))||T();if(D.rapida&&!D.updatedAt&&!num(D.cobrado))D.cobrado=r2(orderTotal(D));const nuevo=!D.updatedAt,esR=!!D.rapida,D0=put('pedidos',D);closeSheet();toast(esR&&nuevo?'Venta registrada':'Pedido guardado');if(nuevo){state.v='pedidos';if(state.f==='hoy'||state.f==='cobrar')state.f='proximos'}render();if(nuevo&&!esR){if(syncOn()){syncNow(false);if(waNum(D0.tel))ofrecerConfirmar(D0)}else avisarGrupo(D0)}},
-  cancelPedido:id=>{if(!confirm('¿Cancelar este pedido? No contará en ventas ni gastará insumos.'))return;const o=byId('pedidos',id);o.estado='cancelado';put('pedidos',o);closeSheet();render()},
-  delPedido:id=>{if(!confirm('¿Eliminar este pedido para siempre?'))return;remove('pedidos',id);closeSheet();render()},
-  estado:(id,b)=>{const o=byId('pedidos',id);o.estado=b.dataset.e;put('pedidos',o);if(b.closest('#sheet'))closeSheet();render();toast(ESTADOS[o.estado][0])},
+     if(dup.length&&!confirm(`${dup.map(l=>l.nombre).join(', ')} ya va en la receta de algún dulce de este pedido. Si lo dejas también suelto, se descuenta dos veces.\n\n¿Es un envase extra de verdad? (Aceptar = dejarlo, Cancelar = revisar)`))return}D.tasa=num(val('f_tasa'))||T();if(D.rapida&&!D.updatedAt&&!num(D.cobrado))D.cobrado=r2(orderTotal(D));const nuevo=!D.updatedAt,esR=!!D.rapida;if(nuevo&&!esR){D.cd=DB.device;D.ct=reloj()}marcaQuien(D);const D0=put('pedidos',D);closeSheet();toast(esR&&nuevo?'Venta registrada':'Pedido guardado');if(nuevo){state.v='pedidos';if(state.f==='hoy'||state.f==='cobrar')state.f='proximos'}render();if(nuevo&&!esR){if(syncOn()){syncNow(false);if(waNum(D0.tel))ofrecerConfirmar(D0)}else avisarGrupo(D0)}},
+  cancelPedido:id=>{if(!confirm('¿Cancelar este pedido? No contará en ventas ni gastará insumos.'))return;const o=byId('pedidos',id);o.estado='cancelado';marcaQuien(o);put('pedidos',o);closeSheet();render()},
+  delPedido:id=>{if(!confirm('¿Eliminar este pedido para siempre?'))return;marcaQuien(byId('pedidos',id));remove('pedidos',id);closeSheet();render()},
+  estado:(id,b)=>{const o=byId('pedidos',id);o.estado=b.dataset.e;marcaQuien(o);put('pedidos',o);if(b.closest('#sheet'))closeSheet();render();toast(ESTADOS[o.estado][0])},
   accPedido:id=>accPedido(id),
   verAtrasados:()=>{const L=atrasados();sheet(`<h2>Pedidos sin marcar</h2><p class="muted">Son de días anteriores y siguen como pendientes o listos. Si ya se entregaron, márcalos para que el inventario y los reportes queden bien.</p><div class="card"><table>${L.map(o=>`<tr><td>${esc(o.cliente)}<div class="muted">${fdate(o.entrega)} · ${ESTADOS[o.estado][0]}</div></td><td class="r"><button class="btn sm" data-a="entregarUno" data-id="${o.id}">Entregado</button></td></tr>`).join('')}</table></div>
     <button class="btn block" style="margin-top:12px" data-a="entregarTodos">Marcar todos como entregados</button><button class="btn sec block" style="margin-top:8px" data-a="close">Cerrar</button>`)},
@@ -1623,6 +1670,7 @@ const A={
   exportar:()=>syncOn()?syncNow(true):exportar(),
   importar:()=>$('#imp').click(),
   syncYa:()=>syncNow(true),
+  avisosOn:()=>activarAvisos(),avisosOff:()=>quitarAvisos(),avisosProbar:()=>probarAvisos(),
   syncOff:()=>{if(!confirm('¿Desactivar la sincronización automática en este móvil? Volverás a enviar los datos a mano.'))return;localStorage.removeItem(SK);render()},
   syncSet:async()=>{const v=val('s_sync').trim(),m=v.match(/^dg1:(\d+:[\w-]+):(-?\d+)$/);if(!m)return toast('Ese código no es válido. Cópialo entero desde el mensaje del bot.');
     localStorage.setItem(SK,JSON.stringify({token:m[1],chat:m[2]}));DB.syncError='';toast('Probando la conexión…');await syncNow(true);render()},

@@ -1,6 +1,6 @@
 // Dulce Gustito: guarda la app en el teléfono para que abra sin internet
 // y descarga la versión nueva en segundo plano cuando hay conexión.
-const C = 'dulcegustito-v9';
+const C = 'dulcegustito-v10';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'app.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS)));
@@ -46,5 +46,26 @@ self.addEventListener('fetch', e => {
     }).catch(() => null);
     if (hit) { e.waitUntil(net); return hit; }
     return (await net) || new Response('Sin conexión', { status: 503 });
+  }));
+});
+
+// Avisos de pedidos: llegan aunque la app esté cerrada
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch (err) {}
+  e.waitUntil((async () => {
+    const R = self.registration, ya = async () => { try { return await R.getNotifications(); } catch (err) { return []; } };
+    const nuevo = d.s || (await ya()).some(n => n.tag === d.g && n.data && n.data.s) ? 1 : 0;
+    await R.showNotification(d.t || 'Dulce Gustito', { body: d.b || 'Hay cambios en los pedidos', tag: d.g || undefined, renotify: !!d.g, icon: 'icon-192.png', lang: 'es', data: { s: nuevo } });
+    try {
+      const n = Math.max((await ya()).filter(x => x.data && x.data.s).length, nuevo);
+      if (n && self.navigator.setAppBadge) await self.navigator.setAppBadge(n);
+    } catch (err) {}
+  })());
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(L => {
+    const w = L.find(x => { const p = new URL(x.url).pathname; return p === '/' || p === '/index.html'; });
+    return w ? w.focus() : self.clients.openWindow('./index.html');
   }));
 });
