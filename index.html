@@ -169,6 +169,18 @@ h3{font-family:var(--serif);font-weight:800;letter-spacing:-.01em;font-size:17px
 .fcli{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;font-family:inherit;color:var(--ink);margin-bottom:8px}.fcn{display:flex;flex-direction:column;min-width:0}.fcn b{font-size:16.5px;overflow-wrap:anywhere}.fcn .muted{font-size:13px}
 .fcr{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:0 0 auto;max-width:48%}.fcr .fpt i{width:11px;height:11px}.fcr b{color:var(--brand)}
 .fhis{padding:8px 0;border-top:1px solid var(--line);gap:10px}.fhis span{min-width:0}
+.tjc{position:relative;text-align:center;border-radius:26px;padding:18px 16px 16px;margin:2px 0 4px;background:linear-gradient(170deg,#fffdf8 0%,#fffaf3 45%,#f8ead9 100%);box-shadow:0 14px 30px -16px rgba(88,27,4,.35)}
+.tjc::before,.tjc::after{content:"";position:absolute;pointer-events:none}.tjc::before{inset:7px;border:1.5px solid #c99a78;border-radius:21px}.tjc::after{inset:11px;border:1px solid #e7cdb4;border-radius:18px}
+.tjl{width:96px;height:96px;border-radius:50%;display:block;margin:0 auto 6px;box-shadow:0 6px 16px -8px rgba(88,27,4,.45)}
+.tjk{font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#8c5a42}.tjn{font-size:24px;font-weight:800;color:#581b04;margin-top:8px;line-height:1.15;overflow-wrap:anywhere}.tjt{font-size:13.5px;color:#8c5a42;font-weight:600}
+.tjg{display:grid;gap:10px 8px;justify-content:center;margin:14px auto 4px;position:relative;z-index:1}
+.tjs{width:var(--t);height:var(--t);border-radius:50%;margin:auto;display:flex;align-items:center;justify-content:center;border:2px dashed #c99a78;background:rgba(255,255,255,.6);color:#c99a78;font:800 15px var(--font,inherit);padding:0}
+.tjs.ok{border:0;background:radial-gradient(circle at 35% 30%,#fffaf3,#f6e4cf 70%,#efd5bb);box-shadow:inset 0 0 0 2.5px #7f300b,inset 0 0 0 5px #fffaf3,inset 0 0 0 6px #c99a78;transform:rotate(var(--r))}
+.tjs.ok i{display:block;width:74%;height:52%;background:url(icon-512.png) no-repeat;background-size:220%;background-position:50% 14%;border-radius:40% 40% 30% 30%}
+.tjp{margin-top:8px;color:#8c5a42}.tjp b{font-size:28px;color:#7f300b}.tjb{height:7px;border-radius:99px;background:#e7cdb4;overflow:hidden;margin:6px 22px 0}.tjb i{display:block;height:100%;background:linear-gradient(90deg,#c99a78,#7f300b);border-radius:99px}
+.tjf{margin-top:8px;font-weight:700;font-size:14.5px}.tjc.comp .tjf{color:#7f300b}
+.tjr{display:flex;align-items:center;gap:10px;text-align:left;margin:12px 6px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#f7e3cd,#fbefe2);border:1px solid #e7cdb4;font-size:22px;position:relative;z-index:1}.tjr span{font-size:15px;font-weight:800;color:#581b04;overflow-wrap:anywhere}.tjr small{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#8c5a42}
+.tjed>*{flex:1}
 .fsec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px 14px;margin:12px 0}.fsec>label:first-of-type,.fsec>.fh+label,.fsec>.fh+div>label:first-child{margin-top:4px}
 .fh{font:800 17px/1.2 var(--serif);color:var(--brand);margin:2px 0 4px}
 .sbar{position:sticky;bottom:calc(-32px - env(safe-area-inset-bottom,0px));display:flex;gap:10px;margin:14px -4px 0;padding:10px 4px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(251,244,234,0),var(--bg) 30%);z-index:3}
@@ -474,10 +486,11 @@ V.mas=()=>`<h2>Más</h2><div class="imas">
 const FID=()=>!!DB.config.fid,FMETA=()=>Math.max(1,Math.min(20,Math.round(num(DB.config.fidMeta)||8)));
 const FMIN=()=>Math.max(0,num(DB.config.fidMin)),FMON=()=>DB.config.fidMon==='CUP'?'CUP':'USD';
 function fidCod(n){let h=2166136261>>>0;for(const ch of 'dg'+n){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}const A='23456789ABCDEFGHJKMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++){s+=A[h%A.length];h=Math.floor(h/A.length)}return 'DG-'+s}
-function fidReg(n){const r=DB.config['fid_'+n];return {ids:Array.isArray(r&&r.ids)?r.ids:[],k:num(r&&r.k)}}
+function fidReg(n){const r=DB.config['fid_'+n];const o={ids:Array.isArray(r&&r.ids)?r.ids:[],k:num(r&&r.k),x:num(r&&r.x)};if(r&&r.n)o.n=String(r.n);return o}
+function fidGuardaReg(n,r){const o={ids:r.ids,k:r.k};if(r.x)o.x=r.x;if(r.n)o.n=r.n;cfgSet({['fid_'+n]:o})}
 function fidCli(n){const r=fidReg(n),P=live('pedidos').filter(o=>waNum(o.tel)===n&&!esAnterior(o)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  const c=clientes().find(x=>waNum(x.tel)===n);const nombre=(P[0]&&P[0].cliente||c&&c.cliente||'').trim();
-  const disp=Math.max(0,r.ids.length-r.k*FMETA());return {n,nombre,tel:(P[0]&&P[0].tel)||(c&&c.tel)||n,ids:r.ids,k:r.k,disp,cod:fidCod(n)}}
+  const c=clientes().find(x=>waNum(x.tel)===n);const nombre=(r.n||P[0]&&P[0].cliente||c&&c.cliente||'').trim();
+  const tot=r.ids.length+r.x,disp=Math.max(0,tot-r.k*FMETA());return {n,nombre,tel:(P[0]&&P[0].tel)||(c&&c.tel)||(/^53\d{8}$/.test(n)?n.slice(2,6)+' '+n.slice(6):n),ids:r.ids,k:r.k,x:r.x,disp,cod:fidCod(n)}}
 const fidSellado=o=>{const n=waNum(o.tel);return !!n&&fidReg(n).ids.includes(o.id)};
 function fidLlega(o){if(!FMIN())return true;return conv(orderTotal(o),o.moneda||'CUP',FMON(),o.tasa||T())>=FMIN()-1e-9}
 function fidURL(c){const d={v:1,c:c.cod,n:c.nombre,t:c.n,s:c.disp,m:FMETA(),d:Date.now()};if(DB.config.fidPremio)d.r=DB.config.fidPremio;if(c.k)d.k=c.k;if(FMIN())d.min=fmt(FMIN())+' '+FMON();
@@ -494,15 +507,36 @@ function ofrecerSello(o){if(!FID()||!o||o.estado!=='entregado'||fidSellado(o)||!
   <button class="btn block" data-a="fidSellar" data-id="${esc(o.id)}" data-w="1">Poner sello y avisar por WhatsApp</button>
   <button class="btn sec block" style="margin-top:8px" data-a="fidSellar" data-id="${esc(o.id)}">Solo poner el sello</button>
   <button class="btn sec block" style="margin-top:8px" data-a="close">Ahora no</button>`);return true}
+function tarjetaHTML(c,editable){const m=FMETA(),v=Math.min(c.disp,m),comp=c.disp>=m,cols=m<=5?m:m<=10?Math.ceil(m/2):Math.ceil(m/3),tam=cols<=4?56:cols<=5?50:44;
+  const giros=[-8,5,-3,9,-6,4,-10,7,-4,6,-7,3,-5,8,-9,2,-2,10,-1,1],falta=Math.max(0,m-c.disp);
+  let g='';for(let i=0;i<m;i++)g+=i<v?`<${editable?'button':'div'} class="tjs ok" ${editable?`data-a="fidPoner" data-id="${c.n}" data-v="${i===v-1?i:i+1}" aria-label="Sello ${i+1}"`:''} style="--r:${giros[i]}deg"><i></i></${editable?'button':'div'}>`
+    :`<${editable?'button':'div'} class="tjs" ${editable?`data-a="fidPoner" data-id="${c.n}" data-v="${i+1}" aria-label="Poner hasta ${i+1} sellos"`:''}>${i+1}</${editable?'button':'div'}>`;
+  return `<div class="tjc${comp?' comp':''}"><img class="tjl" src="icon-512.png" alt="Dulce Gustito"><div class="tjk">Tarjeta de fidelidad</div>
+    <div class="tjn">${esc(c.nombre||'Cliente')}</div><div class="tjt">${esc(c.tel)} · ${c.cod}</div>
+    <div class="tjg" style="--t:${tam}px;grid-template-columns:repeat(${cols},${tam}px)">${g}</div>
+    <div class="tjp"><b>${v}</b> de ${m} sellos</div><div class="tjb"><i style="width:${Math.round(100*v/m)}%"></i></div>
+    <div class="tjf">${comp?'¡Tarjeta completa! Le toca su premio 🎉':`Le falta${falta===1?'':'n'} ${falta} sello${falta===1?'':'s'} para el premio`}</div>
+    ${DB.config.fidPremio?`<div class="tjr">🎁 <span><small>${comp?'Su premio':'Al completarla'}</small>${esc(DB.config.fidPremio)}</span></div>`:''}
+    ${c.k?`<div class="tjt" style="margin-top:8px">Premios dados: ${c.k}</div>`:''}</div>`}
 function verTarjeta(n){const c=fidCli(n),m=FMETA(),hist=c.ids.map(id=>byId('pedidos',id)).filter(Boolean).sort((a,b)=>(b.entrega||'').localeCompare(a.entrega||''));
-  sheet(`<h2>🎟️ ${esc(c.nombre||'Cliente')}</h2><p class="muted" style="margin-top:-6px">${esc(c.tel)} · código <b>${c.cod}</b></p>
-  <div class="card" style="text-align:center"><div class="big" style="color:var(--brand)">${Math.min(c.disp,m)} de ${m}</div><div class="muted">sellos${c.k?` · premios dados: ${c.k}`:''}</div><div style="margin-top:10px">${fidPuntos(c)}</div>
-  ${c.disp>=m?`<p style="margin:10px 0 0;font-weight:800;color:var(--ok)">¡Tarjeta completa! Le toca su premio${DB.config.fidPremio?': '+esc(DB.config.fidPremio):''}.</p>`:''}</div>
-  ${c.disp>=m?`<button class="btn block" data-a="fidCanje" data-id="${n}">🎁 Dar el premio (empieza otra tarjeta)</button>`:''}
+  sheet(`${tarjetaHTML(c,true)}
+  <p class="muted" style="text-align:center;margin:8px 0 6px;font-size:13px">Toca una casilla para poner los sellos hasta ahí, o el último sello para quitarlo.</p>
+  <div class="row tjed"><button class="btn sec" data-a="fidMenos" data-id="${n}" ${c.disp>0?'':'disabled'} aria-label="Quitar un sello">－ Quitar sello</button><button class="btn" data-a="fidMas" data-id="${n}" aria-label="Poner un sello">＋ Poner sello</button></div>
+  ${c.disp>=m?`<button class="btn block" style="margin-top:8px" data-a="fidCanje" data-id="${n}">🎁 Dar el premio (empieza otra tarjeta)</button>`:''}
   <div class="row" style="margin-top:8px"><button class="btn sec" style="flex:1" data-a="fidVer" data-id="${n}">Ver su tarjeta</button><button class="btn sec" style="flex:1" data-a="fidWA" data-id="${n}">Mandar por WhatsApp</button></div>
-  <h3>Compras con sello</h3>${hist.length?hist.map(o=>`<div class="row between fhis"><span>${fdate(o.entrega)} · ${fmt(orderTotal(o))} ${o.moneda||''}</span><button class="btn sm sec" data-a="fidQuitar" data-id="${esc(o.id)}">Quitar</button></div>`).join(''):'<p class="muted">Todavía ninguna.</p>'}
-  ${c.ids.length>hist.length?`<p class="muted">Y ${c.ids.length-hist.length} de pedidos que ya no están en la app.</p>`:''}
-  <button class="btn sec block" style="margin-top:14px" data-a="close">Cerrar</button>`)}
+  <details class="card" style="margin-top:12px" data-k="fidHist"><summary><b>Detalle de los sellos</b> <span class="muted">· ${c.ids.length} por compras${c.x?` · ${c.x} puestos a mano`:''}</span></summary>
+    ${hist.length?hist.map(o=>`<div class="row between fhis"><span>${fdate(o.entrega)} · ${fmt(orderTotal(o))} ${o.moneda||''}</span><button class="btn sm sec" data-a="fidQuitar" data-id="${esc(o.id)}">Quitar</button></div>`).join(''):'<p class="muted">Ninguna compra con sello todavía.</p>'}
+    ${c.ids.length>hist.length?`<p class="muted">Y ${c.ids.length-hist.length} de pedidos que ya no están en la app.</p>`:''}
+    <label>Nombre en la tarjeta</label><div class="row"><input id="fid_nom" value="${esc(c.nombre)}" style="flex:1"><button class="btn sec" data-a="fidNombre" data-id="${n}">Guardar</button></div></details>
+  <button class="btn sec block" style="margin-top:12px" data-a="close">Cerrar</button>`)}
+function nuevaTarjeta(){sheet(`<h2>🎟️ Añadir una tarjeta</h2><p class="muted" style="margin-top:-6px">Para clientes que ya tenían su tarjeta a mano. Si el teléfono ya tiene tarjeta, se le cambian los sellos.</p>
+  <label>Nombre</label><input id="nt_nom" autocomplete="off">
+  <label>Teléfono</label><input id="nt_tel" type="tel" inputmode="tel" placeholder="5414 0442">
+  <label>Sellos que ya tiene</label><input id="nt_s" type="number" min="0" max="${FMETA()*3}" inputmode="numeric" value="0">
+  <div class="row" style="margin-top:14px"><button class="btn sec" data-a="close">Cerrar</button><button class="btn" style="flex:1" data-a="fidNueva">Guardar tarjeta</button></div>`)}
+/* pone los sellos que se ven en la tarjeta en "v": ajusta los puestos a mano; si hay que quitar más, quita los de compras más recientes */
+function fidPonerEn(n,v){const r=fidReg(n),base=r.k*FMETA();let x=v+base-r.ids.length;let ids=r.ids;
+  if(x<0){ids=r.ids.slice(0,Math.max(0,r.ids.length+x));x=0}fidGuardaReg(n,{...r,ids,x})}
 V.tarjetas=()=>{const on=FID(),m=FMETA();
   const reglas=`<details class="card" data-k="fidReglas" ${on?'':'open'}><summary><b>Reglas de la tarjeta</b> <span class="muted">· ${m} sellos${FMIN()?' · desde '+fmt(FMIN())+' '+FMON():''}${DB.config.fidPremio?' · '+esc(DB.config.fidPremio):''}</span></summary>
     <label>Sellos para el premio</label><input id="fid_m" type="number" min="1" max="20" inputmode="numeric" value="${m}">
@@ -512,11 +546,11 @@ V.tarjetas=()=>{const on=FID(),m=FMETA();
     ${on?'<button class="btn sec block" style="margin-top:8px" data-a="fidApagar">Pausar las tarjetas</button>':''}</details>`;
   if(!on)return `<h2>Tarjetas de fidelidad</h2><p class="muted">Cada cliente con teléfono tiene su tarjeta. Al marcar Entregado un pedido, la app ofrece ponerle un sello y mandarle su tarjeta por WhatsApp. Al completarla, le toca el premio.</p>${reglas}`;
   const vistos={},L=[];clientes().forEach(x=>{const n=waNum(x.tel);if(n&&!vistos[n]){vistos[n]=1;L.push(fidCli(n))}});
-  Object.keys(DB.config).forEach(k=>{if(k.startsWith('fid_')){const n=k.slice(4);if(!vistos[n]&&fidReg(n).ids.length){vistos[n]=1;L.push(fidCli(n))}}});
+  Object.keys(DB.config).forEach(k=>{if(k.startsWith('fid_')&&DB.config[k]){const n=k.slice(4);if(!vistos[n]){vistos[n]=1;L.push(fidCli(n))}}});
   L.sort((a,b)=>(b.disp>=m)-(a.disp>=m)||b.disp-a.disp||(a.nombre||'').localeCompare(b.nombre||''));
   const llenas=L.filter(c=>c.disp>=m).length;
   return `<h2>Tarjetas de fidelidad</h2>${llenas?`<div class="card" style="background:var(--okbg);color:var(--ok);font-weight:700">🎁 ${llenas} tarjeta${llenas>1?'s':''} completa${llenas>1?'s':''}: le${llenas>1?'s':''} toca el premio.</div>`:''}${reglas}
-  <input id="fid_q" placeholder="Buscar cliente…" style="margin:4px 0 10px">
+  <div class="row" style="margin:4px 0 10px;gap:8px"><input id="fid_q" placeholder="Buscar cliente…" style="flex:1;margin:0"><button class="btn" data-a="fidNuevaAbrir">＋ Añadir</button></div>
   <div id="fidList">${L.map(c=>`<button class="card fcli" data-a="fidAbrir" data-id="${c.n}" data-q="${esc((c.nombre+' '+c.tel).toLowerCase())}"><span class="fcn"><b>${esc(c.nombre||c.tel)}</b><span class="muted">${esc(c.tel)} · ${c.cod}</span></span><span class="fcr">${fidPuntos(c)}<b>${Math.min(c.disp,m)}/${m}</b></span></button>`).join('')||'<p class="muted">Todavía no hay clientes con teléfono.</p>'}</div>`};
 V.pedidos=()=>{
   const t=today();let h='';
@@ -1311,7 +1345,7 @@ V.tablas=()=>`<div class="row between" style="margin-bottom:8px"><h2 style="marg
 function tablaCSV(){const {cols,rows}=filasTabla();const q=v=>{const x=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
   return '﻿'+[cols.map(c=>q(c[0])).join(';'),...rows.map(r=>r.map(q).join(';'))].join('\r\n')}
 /* ----- Ajustes ----- */
-const APP_VER='31 dic 2026 · tarjetas de fidelidad';
+const APP_VER='31 dic 2026 · editar sellos y añadir tarjetas';
 V.ajustes=()=>{
   const n=COLS.reduce((s,c)=>s+live(c).length,0);
   return `<h2>Ajustes</h2>
@@ -1585,12 +1619,19 @@ const A={
   fidGuardar:()=>{const m=Math.max(1,Math.min(20,Math.round(num(val('fid_m'))||8)));cfgSet({fid:true,fidMeta:m,fidMin:Math.max(0,num(val('fid_min'))),fidMon:val('fid_mon')==='CUP'?'CUP':'USD',fidPremio:val('fid_r').trim()});try{DST.fidReglas=false}catch(e){}render();toast('Tarjetas de fidelidad guardadas')},
   fidApagar:()=>{if(!confirm('¿Pausar las tarjetas? No se pierde ningún sello; solo deja de ofrecerlos.'))return;cfgSet({fid:false});render()},
   fidAbrir:n=>verTarjeta(n),
+  fidMas:n=>{const c=fidCli(n);fidPonerEn(n,c.disp+1);render();verTarjeta(n)},
+  fidMenos:n=>{const c=fidCli(n);if(c.disp<=0)return;fidPonerEn(n,c.disp-1);render();verTarjeta(n)},
+  fidPoner:(n,b)=>{const v=Math.max(0,Math.round(num(b.dataset.v)));fidPonerEn(n,v);render();verTarjeta(n)},
+  fidNombre:n=>{const r=fidReg(n),t=val('fid_nom').trim();fidGuardaReg(n,{...r,n:t||undefined});render();verTarjeta(n);toast('Nombre guardado')},
+  fidNuevaAbrir:()=>nuevaTarjeta(),
+  fidNueva:()=>{const nom=val('nt_nom').trim(),n=waNum(val('nt_tel')),sl=Math.max(0,Math.round(num(val('nt_s'))));if(!nom)return toast('Falta el nombre');if(!n)return toast('Revisa el teléfono');
+    const r=fidReg(n);fidGuardaReg(n,{...r,n:nom});fidPonerEn(n,sl);render();verTarjeta(n);toast('Tarjeta guardada')},
   fidVer:n=>open(fidURL(fidCli(n)),'_blank'),
   fidWA:n=>fidMandar(n),
-  fidSellar:(id,b)=>{const o=byId('pedidos',id),n=o&&waNum(o.tel);if(!n)return closeSheet();const r=fidReg(n);if(!r.ids.includes(id))cfgSet({['fid_'+n]:{ids:[...r.ids,id],k:r.k}});closeSheet();render();
+  fidSellar:(id,b)=>{const o=byId('pedidos',id),n=o&&waNum(o.tel);if(!n)return closeSheet();const r=fidReg(n);if(!r.ids.includes(id))fidGuardaReg(n,{...r,ids:[...r.ids,id]});closeSheet();render();
     const c=fidCli(n);toast(`Sello puesto: ${Math.min(c.disp,FMETA())} de ${FMETA()}`);if(b.dataset.w)fidMandar(n)},
-  fidQuitar:id=>{const o=byId('pedidos',id);const n=o&&waNum(o.tel);if(!n||!confirm('¿Quitar el sello de esta compra?'))return;const r=fidReg(n);cfgSet({['fid_'+n]:{ids:r.ids.filter(x=>x!==id),k:r.k}});render();verTarjeta(n)},
-  fidCanje:n=>{const c=fidCli(n);if(c.disp<FMETA())return;if(!confirm(`¿Dar el premio a ${c.nombre||'este cliente'}? Su tarjeta vuelve a empezar.`))return;const r=fidReg(n);cfgSet({['fid_'+n]:{ids:r.ids,k:r.k+1}});render();verTarjeta(n);toast('Premio anotado 🎁')},
+  fidQuitar:id=>{const o=byId('pedidos',id);const n=o&&waNum(o.tel);if(!n||!confirm('¿Quitar el sello de esta compra?'))return;const r=fidReg(n);fidGuardaReg(n,{...r,ids:r.ids.filter(x=>x!==id)});render();verTarjeta(n)},
+  fidCanje:n=>{const c=fidCli(n);if(c.disp<FMETA())return;if(!confirm(`¿Dar el premio a ${c.nombre||'este cliente'}? Su tarjeta vuelve a empezar.`))return;const r=fidReg(n);fidGuardaReg(n,{...r,k:r.k+1});render();verTarjeta(n);toast('Premio anotado 🎁')},
   recCoc:(d,b)=>{const k=b.dataset.k,n=b.dataset.n;RECP=[()=>recCocina(d,k??null,n??null)];verRec()},
   recPrep:(id,b)=>{const q=num(b.dataset.q);RECP.push(()=>recPrepHtml(id,q));verRec()},
   recAtras:()=>{RECP.pop();verRec()},
