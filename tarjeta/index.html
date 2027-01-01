@@ -2,108 +2,19 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fbf4ea">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Mi tarjeta · Dulce Gustito</title>
-<link rel="icon" href="../icon-192.png">
-<link rel="apple-touch-icon" href="../icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+<title>Dulce Gustito</title>
 <style>
-:root{--crema:#fbf4ea;--blanco:#fffaf3;--carm:#c99a78;--carm2:#e7cdb4;--choco:#7f300b;--choco2:#581b04;--tinta:#4a1a06;--suave:#8c5a42;--font:'Nunito Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--crema);color:var(--tinta);font-family:var(--font)}
-body{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}
-main{width:100%;max-width:400px}
-.card{position:relative;border-radius:30px;padding:22px 20px 18px;text-align:center;overflow:hidden;
-  background:linear-gradient(170deg,#fffdf8 0%,var(--blanco) 45%,#f8ead9 100%);
-  box-shadow:0 18px 40px -18px rgba(88,27,4,.35),0 2px 6px rgba(88,27,4,.08)}
-/* doble filete como el círculo del logo */
-.card::before,.card::after{content:"";position:absolute;pointer-events:none;border-radius:24px}
-.card::before{inset:8px;border:1.5px solid var(--carm)}
-.card::after{inset:12px;border:1px solid var(--carm2);border-radius:21px}
-.card>*{position:relative;z-index:1}
-.logo{width:128px;height:128px;border-radius:50%;display:block;margin:4px auto 6px;box-shadow:0 6px 18px -8px rgba(88,27,4,.45)}
-.kicker{display:flex;align-items:center;justify-content:center;gap:10px;font-size:11.5px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--suave)}
-.kicker::before,.kicker::after{content:"";width:28px;height:1px;background:var(--carm)}
-h1{margin:14px 0 2px;font-size:27px;line-height:1.12;font-weight:800;letter-spacing:-.01em;color:var(--choco2);overflow-wrap:anywhere}
-.tel{font-size:15px;font-weight:600;color:var(--suave);letter-spacing:.03em}
-.grid{display:grid;gap:12px 10px;justify-content:center;margin:20px auto 6px}
-.s{width:var(--t,58px);height:var(--t,58px);border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;margin:auto}
-.s.v{border:2px dashed var(--carm);color:var(--carm);font-weight:800;font-size:16px;background:rgba(255,255,255,.55)}
-.s.ok{background:radial-gradient(circle at 35% 30%,#fffaf3 0%,#f6e4cf 70%,#efd5bb 100%);box-shadow:inset 0 0 0 2.5px var(--choco),inset 0 0 0 5px #fffaf3,inset 0 0 0 6px var(--carm);transform:rotate(var(--r,0deg))}
-.s.ok img{width:76%;height:auto;margin-top:2px;filter:drop-shadow(0 1px 1px rgba(88,27,4,.25))}
-.s.ok.nuevo{animation:pon .6s cubic-bezier(.2,1.6,.4,1) both}
-@keyframes pon{0%{transform:scale(1.9) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(var(--r,0deg));opacity:1}}
-.prog{margin:12px 0 0;font-size:16px;color:var(--suave)}
-.prog b{font-size:30px;font-weight:800;color:var(--choco)}
-.barra{height:8px;border-radius:99px;background:var(--carm2);overflow:hidden;margin:10px 18px 0}
-.barra i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--carm),var(--choco))}
-.falta{margin:10px 0 0;font-size:15px;font-weight:700;color:var(--tinta)}
-.completa .falta{color:var(--choco);font-size:17px}
-.premio{margin:16px 6px 0;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,#f7e3cd,#fbefe2);border:1px solid var(--carm2);display:flex;align-items:center;gap:12px;text-align:left}
-.premio .ico{font-size:26px;flex:none}
-.premio small{display:block;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--suave)}
-.premio b{font-size:16px;color:var(--choco2);overflow-wrap:anywhere}
-.qrrow{display:flex;align-items:center;gap:14px;margin:18px 6px 4px;padding:12px;border-radius:18px;background:#fff;border:1px solid var(--carm2);text-align:left}
-.qr{flex:none;width:104px;height:104px;padding:6px;border-radius:12px;background:#fffdf9}
-.qr svg{display:block;width:100%;height:100%}
-.qrtxt b{display:block;font-size:19px;font-weight:800;letter-spacing:.08em;color:var(--choco2)}
-.qrtxt span{display:block;font-size:13.5px;line-height:1.35;color:var(--suave);margin-top:3px}
-.pie{margin:12px 0 2px;font-size:12px;color:var(--suave);font-style:italic}
-.extra{margin:16px 4px 0;font-size:13.5px;line-height:1.45;color:var(--suave);text-align:center}
-.wa{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 0;padding:14px;border-radius:16px;background:var(--choco);color:#fffaf3;font-weight:800;font-size:16px;text-decoration:none;box-shadow:0 8px 18px -10px rgba(88,27,4,.7)}
-.vacia{padding:40px 10px 26px}.vacia p{color:var(--suave);font-size:16px;line-height:1.45}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fbf4ea;color:#4a1a06;font-family:'Nunito Sans',system-ui,-apple-system,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+main{max-width:360px}img{width:120px;height:120px;border-radius:50%}h1{font-size:22px;margin:16px 0 8px}p{color:#8c5a42;line-height:1.5}
 </style>
 </head>
 <body>
-<main id="app"></main>
-<script src="qrcode.js"></script>
-<script>
-/* Tarjeta de fidelidad de Dulce Gustito.
-   Los datos van en el propio enlace (#d=...), los pone la app del negocio al mandar el enlace por WhatsApp.
-   Aquí no se guarda nada en internet: solo se recuerda en este teléfono la tarjeta más reciente que se abrió. */
-const NEGOCIO='5354140442';
-const $=s=>document.querySelector(s);
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function leer(h){try{const m=/[#&]d=([A-Za-z0-9_-]+)/.exec(h||'');if(!m)return null;let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
-  const t=new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0)));const d=JSON.parse(t);return d&&d.c?d:null}catch(e){return null}}
-function telBonito(t){const d=String(t||'').replace(/\D/g,'');if(d.length===10&&d.startsWith('53'))return '+53 '+d.slice(2,6)+' '+d.slice(6);return t||''}
-function fecha(ms){try{return new Date(ms).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})}catch(e){return ''}}
-function qrSvg(txt){const q=qrcode(0,'M');q.addData(txt);q.make();const n=q.getModuleCount();let p='';
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))p+=`M${x} ${y}h1v1h-1z`;
-  return `<svg viewBox="-1 -1 ${n+2} ${n+2}" shape-rendering="crispEdges" role="img" aria-label="Código QR de la tarjeta"><path d="${p}" fill="#4a1a06"/></svg>`}
-let mem={};try{mem=JSON.parse(localStorage.getItem('dg_tarjeta')||'{}')}catch(e){}
-let d=leer(location.hash);
-/* si en este teléfono ya se abrió una versión más nueva de la misma tarjeta, se muestra esa */
-if(d&&mem.c===d.c&&(mem.d||0)>(d.d||0))d=mem;
-if(!d&&mem.c){const m=/[#&]c=([^&]+)/.exec(location.hash);if(!m||decodeURIComponent(m[1])===mem.c)d=mem}
-if(d){const nuevos=d.c===mem.c?Math.max(0,(d.s||0)-(mem.s||0)):0;try{localStorage.setItem('dg_tarjeta',JSON.stringify(d))}catch(e){}pintar(d,nuevos)}
-else $('#app').innerHTML=`<section class="card vacia"><img class="logo" src="../icon-512.png" alt="Dulce Gustito"><div class="kicker">Tarjeta de fidelidad</div><p>Esta tarjeta todavía no tiene datos.<br>Pídala a Dulce Gustito en su próxima compra.</p></section>
-  <a class="wa" href="https://wa.me/${NEGOCIO}">Escribir a Dulce Gustito</a>`;
-function pintar(d,nuevos){
-  const meta=Math.max(1,Math.min(20,d.m||8)),s=Math.max(0,d.s||0),llenos=Math.min(s,meta),falta=Math.max(0,meta-s),comp=s>=meta;
-  const cols=meta<=5?meta:meta<=10?Math.ceil(meta/2):Math.ceil(meta/3);
-  const giros=[-8,5,-3,9,-6,4,-10,7,-4,6,-7,3,-5,8,-9,2,-2,10,-1,1];
-  let g='';for(let i=0;i<meta;i++)g+=i<llenos?`<div class="s ok${i>=llenos-nuevos?' nuevo':''}" style="--r:${giros[i]}deg;animation-delay:${(i-(llenos-nuevos))*.15}s" aria-label="Sello ${i+1}"><img src="sello.png" alt=""></div>`:`<div class="s v" aria-label="Casilla ${i+1} vacía">${i+1}</div>`;
-  /* el QR lleva solo el código: corto y fácil de leer; en el teléfono del cliente abre su tarjeta guardada */
-  const enlace=location.origin+location.pathname+'#c='+encodeURIComponent(d.c);const tam=cols<=4?58:cols<=5?52:46;
-  $('#app').innerHTML=`<section class="card${comp?' completa':''}">
-    <img class="logo" src="../icon-512.png" alt="Dulce Gustito · Pastelería artesanal">
-    <div class="kicker">Tarjeta de fidelidad</div>
-    <h1>${esc(d.n||'Cliente')}</h1>
-    <div class="tel">${esc(telBonito(d.t))}</div>
-    <div class="grid" style="--t:${tam}px;grid-template-columns:repeat(${cols},${tam}px)">${g}</div>
-    <p class="prog"><b>${llenos}</b> de ${meta} sellos</p>
-    <div class="barra"><i style="width:${Math.round(100*llenos/meta)}%"></i></div>
-    <p class="falta">${comp?'¡Tarjeta completa!<br>Su premio le espera 🎉':`Le falta${falta===1?'':'n'} ${falta} sello${falta===1?'':'s'} para su premio`}</p>
-    ${d.r?`<div class="premio"><span class="ico">🎁</span><span><small>${comp?'Su premio':'Al completarla'}</small><b>${esc(d.r)}</b></span></div>`:''}
-    <div class="qrrow"><div class="qr">${qrSvg(enlace)}</div><div class="qrtxt"><b>${esc(d.c)}</b><span>Su código de cliente. Muéstrelo cuando lo necesite.</span></div></div>
-    <div class="pie">${d.k?`Premios recibidos: ${d.k} · `:''}Actualizada el ${esc(fecha(d.d||Date.now()))}</div>
-  </section>
-  <p class="extra">${d.min?`Cada compra desde ${esc(d.min)} suma un sello. `:'Cada compra suma un sello. '}Cuando le pongamos uno nuevo, le mandaremos este enlace actualizado por WhatsApp.<br>Para tenerla a mano: <b>Compartir → Agregar a pantalla de inicio</b>.</p>
-  <a class="wa" href="https://wa.me/${NEGOCIO}">Escribir a Dulce Gustito</a>`}
-</script>
+<main>
+<img src="../icon-512.png" alt="Dulce Gustito">
+<h1>Dulce Gustito · Pastelería artesanal</h1>
+<p>Las tarjetas de fidelidad ahora se envían como imagen por WhatsApp. Si necesita la suya, escríbanos al 5414 0442.</p>
+</main>
 </body>
 </html>
