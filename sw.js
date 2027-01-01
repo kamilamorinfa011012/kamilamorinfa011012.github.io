@@ -1,7 +1,7 @@
 // Dulce Gustito: guarda la app en el teléfono para que abra sin internet
 // y descarga la versión nueva en segundo plano cuando hay conexión.
-const C = 'dulcegustito-v12';
-const ASSETS = ['./', 'index.html', 'manifest.json', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'qrcode.js'];
+const C = 'dulcegustito-v13';
+const ASSETS = ['./', 'index.html', 'manifest.json', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'qrcode.js', 'bricolage.woff'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS)));
   self.skipWaiting();
